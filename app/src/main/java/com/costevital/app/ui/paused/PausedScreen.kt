@@ -9,21 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.costevital.app.R
@@ -49,8 +43,6 @@ import com.costevital.app.ui.CosteVitalViewModel
 import com.costevital.app.ui.paywall.PaywallDialog
 import com.costevital.app.ui.paywall.PaywallReason
 import com.costevital.app.ui.util.formatMoney
-import com.costevital.app.ui.util.parseDecimalInput
-import com.costevital.app.ui.util.sanitizeDecimalInput
 import kotlin.math.ceil
 import kotlinx.coroutines.launch
 
@@ -70,19 +62,16 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
     val scope = rememberCoroutineScope()
 
     var paywallReason by rememberSaveable { mutableStateOf<PaywallReason?>(null) }
-    var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     val symbol = settings.currencySymbol
     val savedMessage = stringResource(R.string.paused_saved_message)
     val alreadyMessage = stringResource(R.string.paused_saved_already)
-    val addedMessage = stringResource(R.string.paused_subscription_added)
     val proMessage = stringResource(R.string.paywall_unlocked)
     val purchaseErrorMessage = stringResource(R.string.paywall_purchase_error)
     val freeLimitMessage = stringResource(
         R.string.paused_subscription_limits_free,
         FakeBillingManager.FREE_MAX_ACTIVE_SUBSCRIPTIONS,
     )
-    val activeSubscriptionCount = subscriptions.count { it.active }
     val annualTotal = subscriptions
         .filter { it.active }
         .sumOf { if (it.billingCycle == BillingCycle.MONTHLY) it.amount * 12.0 else it.amount }
@@ -102,22 +91,6 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
                         onPurchased = { scope.launch { snackbarHostState.showSnackbar(proMessage) } },
                         onFailed = { scope.launch { snackbarHostState.showSnackbar(purchaseErrorMessage) } },
                     )
-                }
-            },
-        )
-    }
-
-    if (showAddDialog) {
-        AddSubscriptionDialog(
-            onDismiss = { showAddDialog = false },
-            onConfirm = { name, amount, cycle ->
-                showAddDialog = false
-                viewModel.addSubscription(name, amount, cycle) { added ->
-                    if (added) {
-                        scope.launch { snackbarHostState.showSnackbar(addedMessage) }
-                    } else {
-                        paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
-                    }
                 }
             },
         )
@@ -227,18 +200,6 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
                         },
                     )
                 }
-            }
-            Button(
-                onClick = {
-                    if (!viewModel.canAddSubscription(activeSubscriptionCount)) {
-                        paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
-                    } else {
-                        showAddDialog = true
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.paused_subscriptions_add))
             }
         }
     }
@@ -363,80 +324,4 @@ private fun SubscriptionRow(
     }
 }
 
-@Composable
-private fun AddSubscriptionDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (name: String, amount: Double, cycle: BillingCycle) -> Unit,
-) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var amountText by rememberSaveable { mutableStateOf("") }
-    var cycle by rememberSaveable { mutableStateOf(BillingCycle.MONTHLY) }
 
-    val amount = parseDecimalInput(amountText)
-    val valid = name.isNotBlank() && amount != null && amount > 0.0
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.paused_subscription_add_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(40) },
-                    label = { Text(text = stringResource(R.string.paused_subscription_name_label)) },
-                    placeholder = {
-                        Text(text = stringResource(R.string.paused_subscription_name_placeholder))
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = amountText,
-                    onValueChange = { amountText = sanitizeDecimalInput(it) },
-                    label = {
-                        Text(text = stringResource(R.string.paused_subscription_amount_label))
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = cycle == BillingCycle.MONTHLY,
-                        onClick = { cycle = BillingCycle.MONTHLY },
-                        label = {
-                            Text(text = stringResource(R.string.paused_subscription_cycle_monthly))
-                        },
-                    )
-                    FilterChip(
-                        selected = cycle == BillingCycle.YEARLY,
-                        onClick = { cycle = BillingCycle.YEARLY },
-                        label = {
-                            Text(text = stringResource(R.string.paused_subscription_cycle_yearly))
-                        },
-                    )
-                }
-                if (amountText.isNotBlank() && amount == null) {
-                    Text(
-                        text = stringResource(R.string.paused_subscription_add_error),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { if (valid) onConfirm(name.trim(), amount ?: 0.0, cycle) },
-                enabled = valid,
-            ) {
-                Text(text = stringResource(R.string.paused_subscription_add_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.action_cancel))
-            }
-        },
-    )
-}

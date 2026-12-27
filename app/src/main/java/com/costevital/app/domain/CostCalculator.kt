@@ -15,6 +15,22 @@ object CostCalculator {
     /** Horizontes de inversión que muestra la Calculadora. */
     val HORIZON_YEARS: List<Int> = listOf(3, 5, 10, 20)
 
+    /** Semanas de trabajo que tiene un año (para pasar de salario mensual a horario). */
+    const val WEEKS_PER_YEAR: Double = 52.0
+
+    /**
+     * Salario neto por hora a partir del salario neto mensual y las horas semanales:
+     * monthlyNetSalary / (weeklyHours * 52 / 12).
+     *
+     * Devuelve null si el salario o las horas semanales son <= 0 o no finitos.
+     */
+    fun hourlyNetRate(monthlyNetSalary: Double, weeklyHours: Double): Double? {
+        if (!monthlyNetSalary.isFinite() || monthlyNetSalary <= 0.0) return null
+        if (!weeklyHours.isFinite() || weeklyHours <= 0.0) return null
+        val monthlyHours = weeklyHours * WEEKS_PER_YEAR / 12.0
+        return monthlyNetSalary / monthlyHours
+    }
+
     /**
      * Horas de trabajo necesarias para pagar [amount].
      *

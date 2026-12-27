@@ -13,7 +13,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -42,8 +47,27 @@ import com.costevital.app.ui.CosteVitalViewModel
 import com.costevital.app.ui.util.formatPlainNumber
 import com.costevital.app.ui.util.parseDecimalInput
 import com.costevital.app.ui.util.sanitizeDecimalInput
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
+/** Opciones del desplegable de rentabilidad anual esperada. */
+private enum class AnnualReturnPreset(val percent: Double?, @StringRes val labelRes: Int) {
+    SAVINGS(2.0, R.string.settings_annual_return_option_savings),
+    SP500(10.0, R.string.settings_annual_return_option_sp500),
+    CUSTOM(null, R.string.settings_annual_return_option_custom),
+}
+
+/** Elige la opción del desplegable que corresponde a una tasa guardada (0.02 = 2 %). */
+private fun presetFor(rate: Double): AnnualReturnPreset {
+    val percent = rate * 100.0
+    return when {
+        abs(percent - 2.0) < 0.0001 -> AnnualReturnPreset.SAVINGS
+        abs(percent - 10.0) < 0.0001 -> AnnualReturnPreset.SP500
+        else -> AnnualReturnPreset.CUSTOM
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(viewModel: CosteVitalViewModel) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -51,9 +75,11 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    var hourlyText by rememberSaveable { mutableStateOf("") }
+    var salaryText by rememberSaveable { mutableStateOf("") }
     var weeklyText by rememberSaveable { mutableStateOf("") }
     var annualReturnText by rememberSaveable { mutableStateOf("") }
+    var annualReturnPreset by rememberSaveable { mutableStateOf(AnnualReturnPreset.CUSTOM) }
+    var annualReturnExpanded by rememberSaveable { mutableStateOf(false) }
     var inflationText by rememberSaveable { mutableStateOf("") }
     var currencyText by rememberSaveable { mutableStateOf("") }
     var loaded by rememberSaveable { mutableStateOf(false) }
@@ -61,26 +87,27 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
     // Rellena el formulario una sola vez con lo guardado en DataStore.
     LaunchedEffect(settings) {
         if (!loaded) {
-            hourlyText = formatPlainNumber(settings.hourlyNetRate)
+            salaryText = formatPlainNumber(settings.monthlyNetSalary)
             weeklyText = formatPlainNumber(settings.weeklyHours)
             annualReturnText = formatPlainNumber(settings.expectedAnnualReturn * 100.0)
+            annualReturnPreset = presetFor(settings.expectedAnnualReturn)
             inflationText = formatPlainNumber(settings.inflationRate * 100.0)
             currencyText = settings.currencySymbol
             loaded = true
         }
     }
 
-    val hourly = parseDecimalInput(hourlyText)
+    val salary = parseDecimalInput(salaryText)
     val weekly = parseDecimalInput(weeklyText)
     val annualReturnPercent = parseDecimalInput(annualReturnText)
     val inflationPercent = parseDecimalInput(inflationText)
-    val hourlyError = hourlyText.isNotBlank() && (hourly == null || hourly < 0.0)
+    val salaryError = salaryText.isNotBlank() && (salary == null || salary < 0.0)
     val weeklyError = weeklyText.isNotBlank() && (weekly == null || weekly < 0.0)
     val annualReturnError =
         annualReturnText.isNotBlank() && (annualReturnPercent == null || annualReturnPercent < 0.0)
     val inflationError =
         inflationText.isNotBlank() && (inflationPercent == null || inflationPercent < 0.0)
-    val canSave = hourly != null && hourly >= 0.0 &&
+    val canSave = salary != null && salary >= 0.0 &&
         weekly != null && weekly >= 0.0 &&
         annualReturnPercent != null && annualReturnPercent >= 0.0 &&
         inflationPercent != null && inflationPercent >= 0.0 &&
@@ -116,10 +143,10 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
             )
 
             NumericField(
-                value = hourlyText,
-                onValueChange = { hourlyText = sanitizeDecimalInput(it) },
-                labelRes = R.string.settings_hourly_rate_label,
-                isError = hourlyError,
+                value = salaryText,
+                onValueChange = { salaryText = sanitizeDecimalInput(it) },
+                labelRes = R.string.settings_monthly_salary_label,
+                isError = salaryError,
                 suffix = settings.currencySymbol,
             )
             NumericField(
@@ -129,13 +156,54 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
                 isError = weeklyError,
                 suffix = "h",
             )
-            NumericField(
-                value = annualReturnText,
-                onValueChange = { annualReturnText = sanitizeDecimalInput(it) },
-                labelRes = R.string.settings_annual_return_label,
-                isError = annualReturnError,
-                suffix = "%",
-            )
+            // Rentabilidad anual esperada: 2 % (cuenta remunerada), 10 % (S&P 500) o personalizada.
+            ExposedDropdownMenuBox(
+                expanded = annualReturnExpanded,
+                onExpandedChange = { annualReturnExpanded = !annualReturnExpanded },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                OutlinedTextField(
+                    value = stringResource(annualReturnPreset.labelRes),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(text = stringResource(R.string.settings_annual_return_label)) },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = annualReturnExpanded)
+                    },
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth(),
+                )
+                ExposedDropdownMenu(
+                    expanded = annualReturnExpanded,
+                    onDismissRequest = { annualReturnExpanded = false },
+                ) {
+                    AnnualReturnPreset.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(text = stringResource(option.labelRes)) },
+                            onClick = {
+                                annualReturnPreset = option
+                                when (option) {
+                                    AnnualReturnPreset.SAVINGS -> annualReturnText = "2"
+                                    AnnualReturnPreset.SP500 -> annualReturnText = "10"
+                                    AnnualReturnPreset.CUSTOM -> Unit
+                                }
+                                annualReturnExpanded = false
+                            },
+                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                        )
+                    }
+                }
+            }
+            if (annualReturnPreset == AnnualReturnPreset.CUSTOM) {
+                NumericField(
+                    value = annualReturnText,
+                    onValueChange = { annualReturnText = sanitizeDecimalInput(it) },
+                    labelRes = R.string.settings_annual_return_custom_label,
+                    isError = annualReturnError,
+                    suffix = "%",
+                )
+            }
             NumericField(
                 value = inflationText,
                 onValueChange = { inflationText = sanitizeDecimalInput(it) },
@@ -159,7 +227,7 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
                     }
                     viewModel.saveSettings(
                         UserSettings(
-                            hourlyNetRate = hourly ?: 0.0,
+                            monthlyNetSalary = salary ?: 0.0,
                             weeklyHours = weekly ?: 0.0,
                             expectedAnnualReturn = (annualReturnPercent ?: 0.0) / 100.0,
                             inflationRate = (inflationPercent ?: 0.0) / 100.0,

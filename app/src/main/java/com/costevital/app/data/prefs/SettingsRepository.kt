@@ -42,7 +42,8 @@ class SettingsRepository(context: Context) {
 
     suspend fun save(settings: UserSettings) {
         dataStore.edit { preferences ->
-            preferences[KEY_HOURLY_NET_RATE] = settings.hourlyNetRate
+            preferences[KEY_MONTHLY_NET_SALARY] = settings.monthlyNetSalary
+            preferences.remove(KEY_HOURLY_NET_RATE)
             preferences[KEY_WEEKLY_HOURS] = settings.weeklyHours
             preferences[KEY_EXPECTED_ANNUAL_RETURN] = settings.expectedAnnualReturn
             preferences[KEY_INFLATION_RATE] = settings.inflationRate
@@ -50,20 +51,30 @@ class SettingsRepository(context: Context) {
         }
     }
 
-    private fun toSettings(preferences: Preferences): UserSettings = UserSettings(
-        hourlyNetRate = preferences[KEY_HOURLY_NET_RATE]
-            ?: UserSettings.DEFAULT.hourlyNetRate,
-        weeklyHours = preferences[KEY_WEEKLY_HOURS]
-            ?: UserSettings.DEFAULT.weeklyHours,
-        expectedAnnualReturn = preferences[KEY_EXPECTED_ANNUAL_RETURN]
-            ?: UserSettings.DEFAULT.expectedAnnualReturn,
-        inflationRate = preferences[KEY_INFLATION_RATE]
-            ?: UserSettings.DEFAULT.inflationRate,
-        currencySymbol = preferences[KEY_CURRENCY_SYMBOL]
-            ?: UserSettings.DEFAULT.currencySymbol,
-    )
+    private fun toSettings(preferences: Preferences): UserSettings {
+        val weeklyHours = preferences[KEY_WEEKLY_HOURS]
+            ?: UserSettings.DEFAULT.weeklyHours
+        // Migración: versiones anteriores guardaban el salario por hora.
+        val legacyHourlyRate = preferences[KEY_HOURLY_NET_RATE]
+        val monthlyNetSalary = preferences[KEY_MONTHLY_NET_SALARY]
+            ?: legacyHourlyRate?.let { hourly -> hourly * weeklyHours * 52.0 / 12.0 }
+            ?: UserSettings.DEFAULT.monthlyNetSalary
+        return UserSettings(
+            monthlyNetSalary = monthlyNetSalary,
+            weeklyHours = weeklyHours,
+            expectedAnnualReturn = preferences[KEY_EXPECTED_ANNUAL_RETURN]
+                ?: UserSettings.DEFAULT.expectedAnnualReturn,
+            inflationRate = preferences[KEY_INFLATION_RATE]
+                ?: UserSettings.DEFAULT.inflationRate,
+            currencySymbol = preferences[KEY_CURRENCY_SYMBOL]
+                ?: UserSettings.DEFAULT.currencySymbol,
+        )
+    }
 
     private companion object {
+        val KEY_MONTHLY_NET_SALARY = doublePreferencesKey("monthly_net_salary")
+
+        /** Clave antigua (salario por hora); solo se lee para migrar el dato guardado. */
         val KEY_HOURLY_NET_RATE = doublePreferencesKey("hourly_net_rate")
         val KEY_WEEKLY_HOURS = doublePreferencesKey("weekly_hours")
         val KEY_EXPECTED_ANNUAL_RETURN = doublePreferencesKey("expected_annual_return")

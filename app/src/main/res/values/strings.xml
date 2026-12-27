@@ -7,8 +7,6 @@
     <string name="nav_paused">En pausa</string>
     <string name="nav_settings">Ajustes</string>
 
-    <!-- Acciones comunes -->
-    <string name="action_cancel">Cancelar</string>
 
     <!-- Calculadora -->
     <string name="calculator_title">Calculadora</string>
@@ -19,8 +17,8 @@
     <string name="calculator_mode_monthly">Mensual</string>
     <string name="calculator_mode_yearly">Anual</string>
     <string name="calculator_hours_title">Horas de trabajo neto</string>
-    <string name="calculator_hours_caption">Con un salario neto de %1$s por hora</string>
-    <string name="calculator_hours_missing">Configura tu salario neto por hora para ver cuántas horas de trabajo cuesta esta compra.</string>
+    <string name="calculator_hours_caption">Con un salario neto de %1$s al mes</string>
+    <string name="calculator_hours_missing">Configura tu salario neto mensual para ver cuántas horas de trabajo cuesta esta compra.</string>
     <string name="calculator_go_to_settings">Ir a Ajustes</string>
     <string name="calculator_future_title">Valor futuro a 10 años</string>
     <string name="calculator_future_caption">Rentabilidad anual esperada: %1$s</string>
@@ -42,6 +40,12 @@
     <string name="calculator_pause_button">Pausar 30 días</string>
     <string name="calculator_pause_saved">Pausa guardada. Te recordaremos en 30 días.</string>
     <string name="calculator_pause_limits_free">Plan gratis: máximo %1$d pausas activas.</string>
+    <string name="calculator_subscription_section">Añadir suscripción</string>
+    <string name="calculator_subscription_name_label">Nombre de la suscripción (opcional)</string>
+    <string name="calculator_subscription_name_placeholder">Ej.: Streaming</string>
+    <string name="calculator_subscription_button">Añadir suscripción</string>
+    <string name="calculator_subscription_added">Suscripción añadida.</string>
+    <string name="calculator_subscription_default_name">Suscripción de %1$s</string>
     <string name="paused_default_title">Compra de %1$s</string>
 
     <!-- Compartir tarjeta -->
@@ -79,20 +83,10 @@
     <string name="paused_subscriptions_title">Suscripciones</string>
     <string name="paused_subscriptions_total">Total anualizado: %1$s</string>
     <string name="paused_subscriptions_empty">No hay suscripciones. Añade una para ver su coste anual.</string>
-    <string name="paused_subscriptions_add">Añadir suscripción</string>
     <string name="paused_subscription_per_month">%1$s / mes</string>
     <string name="paused_subscription_per_year">%1$s / año</string>
     <string name="paused_subscription_annual">Al año: %1$s</string>
     <string name="paused_subscription_limits_free">Plan gratis: máximo %1$d suscripciones activas.</string>
-    <string name="paused_subscription_added">Suscripción añadida.</string>
-    <string name="paused_subscription_add_title">Nueva suscripción</string>
-    <string name="paused_subscription_name_label">Nombre</string>
-    <string name="paused_subscription_name_placeholder">Ej.: Streaming</string>
-    <string name="paused_subscription_amount_label">Importe</string>
-    <string name="paused_subscription_cycle_monthly">Mensual</string>
-    <string name="paused_subscription_cycle_yearly">Anual</string>
-    <string name="paused_subscription_add_confirm">Añadir</string>
-    <string name="paused_subscription_add_error">Revisa el nombre y el importe.</string>
 
     <!-- Paywall -->
     <string name="paywall_title">CosteVital Pro</string>
@@ -109,9 +103,13 @@
     <!-- Ajustes -->
     <string name="settings_title">Ajustes</string>
     <string name="settings_profile_title">Perfil económico</string>
-    <string name="settings_hourly_rate_label">Salario neto por hora</string>
+    <string name="settings_monthly_salary_label">Salario neto mensual</string>
     <string name="settings_weekly_hours_label">Horas de trabajo por semana</string>
-    <string name="settings_annual_return_label">Rentabilidad anual esperada (%)</string>
+    <string name="settings_annual_return_label">Rentabilidad anual esperada</string>
+    <string name="settings_annual_return_option_savings">2 % · Cuenta remunerada (bajo riesgo)</string>
+    <string name="settings_annual_return_option_sp500">10 % · S&amp;P 500 (riesgo medio)</string>
+    <string name="settings_annual_return_option_custom">Personalizado</string>
+    <string name="settings_annual_return_custom_label">Porcentaje personalizado (%)</string>
     <string name="settings_inflation_label">Inflación anual (%)</string>
     <string name="settings_currency_label">Símbolo de moneda</string>
     <string name="settings_field_error">Escribe un número mayor o igual que 0.</string>

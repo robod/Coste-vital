@@ -60,6 +60,34 @@ class CostCalculatorTest {
     }
 
     // ---------------------------------------------------------------------
+    // hourlyNetRate (salario mensual -> por hora)
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun hourlyNetRate_withMonthlySalaryAndWeeklyHours_dividesByMonthlyHours() {
+        // 40 h/semana * 52 / 12 = 173,333... h al mes; 2000 / 173,333... = 11,53846...
+        assertEquals(11.5384615385, CostCalculator.hourlyNetRate(2000.0, 40.0)!!, DELTA)
+        assertEquals(2000.0 / (40.0 * 52.0 / 12.0), CostCalculator.hourlyNetRate(2000.0, 40.0)!!, DELTA)
+    }
+
+    @Test
+    fun hourlyNetRate_isMonotonicInSalaryAndWorkingHours() {
+        val base = CostCalculator.hourlyNetRate(2000.0, 40.0)!!
+        assertTrue(CostCalculator.hourlyNetRate(3000.0, 40.0)!! > base)
+        assertTrue(CostCalculator.hourlyNetRate(2000.0, 20.0)!! > base)
+    }
+
+    @Test
+    fun hourlyNetRate_withInvalidArguments_returnsNull() {
+        assertNull(CostCalculator.hourlyNetRate(0.0, 40.0))
+        assertNull(CostCalculator.hourlyNetRate(-100.0, 40.0))
+        assertNull(CostCalculator.hourlyNetRate(2000.0, 0.0))
+        assertNull(CostCalculator.hourlyNetRate(2000.0, -40.0))
+        assertNull(CostCalculator.hourlyNetRate(Double.NaN, 40.0))
+        assertNull(CostCalculator.hourlyNetRate(2000.0, Double.POSITIVE_INFINITY))
+    }
+
+    // ---------------------------------------------------------------------
     // futureValueOneTime
     // ---------------------------------------------------------------------
 
