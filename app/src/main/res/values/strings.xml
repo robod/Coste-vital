@@ -26,6 +26,16 @@
     <string name="calculator_future_caption">Rentabilidad anual esperada: %1$s</string>
     <string name="calculator_real_title">Valor real ajustado por inflación</string>
     <string name="calculator_real_caption">Inflación anual: %1$s</string>
+    <string name="calculator_advanced_title">Escenarios avanzados</string>
+    <string name="calculator_advanced_off">Inflación y amortización de hipoteca. Disponible en Pro.</string>
+    <string name="calculator_advanced_on">Activos. Ajusta los datos de tu hipoteca.</string>
+    <string name="calculator_advanced_amortization_title">Amortización estimada</string>
+    <string name="calculator_advanced_principal_label">Capital pendiente de la hipoteca</string>
+    <string name="calculator_advanced_rate_label">Interés anual de la hipoteca (%)</string>
+    <string name="calculator_advanced_years_label">Años pendientes</string>
+    <string name="calculator_advanced_years_suffix">años</string>
+    <string name="calculator_advanced_amortization_result">Si destinas esta compra a amortizar, ahorras %1$s en intereses.</string>
+    <string name="calculator_advanced_amortization_hint">Rellena los datos de la hipoteca para ver el ahorro aproximado de intereses.</string>
     <string name="calculator_pause_section">Pausar la compra</string>
     <string name="calculator_pause_title_label">Nombre de la compra (opcional)</string>
     <string name="calculator_pause_title_placeholder">Ej.: Zapatillas nuevas</string>
@@ -33,6 +43,24 @@
     <string name="calculator_pause_saved">Pausa guardada. Te recordaremos en 30 días.</string>
     <string name="calculator_pause_limits_free">Plan gratis: máximo %1$d pausas activas.</string>
     <string name="paused_default_title">Compra de %1$s</string>
+
+    <!-- Compartir tarjeta -->
+    <string name="share_card_button">Compartir tarjeta</string>
+    <string name="share_card_chooser_title">Compartir tarjeta de CosteVital</string>
+    <string name="share_card_error">No se pudo crear la tarjeta. Inténtalo de nuevo.</string>
+    <string name="share_card_brand">CosteVital</string>
+    <string name="share_card_hours_label">HORAS DE TRABAJO NETO</string>
+    <string name="share_card_hours_missing">Sin configurar</string>
+    <string name="share_card_opportunity_label">COSTE DE OPORTUNIDAD A %1$d AÑOS</string>
+    <string name="share_card_footer">Hecho con CosteVital</string>
+
+    <!-- Notificaciones -->
+    <string name="notification_channel_name">Recordatorios de pausa</string>
+    <string name="notification_channel_description">Avisos cuando termina una pausa de 30 días.</string>
+    <string name="notification_paused_title">Pausa terminada: %1$s</string>
+    <string name="notification_paused_text">Han pasado 30 días. Decide si lo compras o lo ahorras.</string>
+    <string name="notification_test_title">Prueba de recordatorio</string>
+    <string name="notification_test_text">Las notificaciones de CosteVital funcionan.</string>
 
     <!-- En pausa -->
     <string name="paused_title">En pausa</string>
@@ -68,7 +96,10 @@
 
     <!-- Paywall -->
     <string name="paywall_title">CosteVital Pro</string>
-    <string name="paywall_message">El plan gratis permite 3 pausas activas y 3 suscripciones activas. Con Pro no hay límite.</string>
+    <string name="paywall_reason_paused">Has alcanzado el límite de %1$d pausas activas del plan gratis.</string>
+    <string name="paywall_reason_subscriptions">Has alcanzado el límite de %1$d suscripciones activas del plan gratis.</string>
+    <string name="paywall_reason_advanced">Los escenarios avanzados de inflación y amortización son de Pro.</string>
+    <string name="paywall_message">Pago único: pagas una vez y es tuyo para siempre. Sin suscripciones ni anuncios. Incluye pausas y suscripciones ilimitadas y escenarios avanzados.</string>
     <string name="paywall_buy">Desbloquear Pro</string>
     <string name="paywall_not_now">Ahora no</string>
     <string name="paywall_unlocked">Pro activado. Ya no hay límites.</string>
@@ -85,6 +116,8 @@
     <string name="settings_save">Guardar ajustes</string>
     <string name="settings_saved">Ajustes guardados.</string>
     <string name="settings_invalid">Revisa los campos antes de guardar.</string>
+    <string name="settings_test_notification">Probar notificación en 5 s</string>
+    <string name="settings_test_notification_scheduled">Notificación de prueba programada para dentro de 5 segundos.</string>
     <string name="settings_pro_title">Modo Pro (prueba)</string>
     <string name="settings_pro_free">Gratis: 3 pausas activas y 3 suscripciones activas.</string>
     <string name="settings_pro_active">Pro activo: sin límites.</string>

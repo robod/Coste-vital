@@ -20,6 +20,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -86,6 +87,7 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
 
     val savedMessage = stringResource(R.string.settings_saved)
     val invalidMessage = stringResource(R.string.settings_invalid)
+    val testNotificationMessage = stringResource(R.string.settings_test_notification_scheduled)
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -195,6 +197,17 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
                         onCheckedChange = { checked -> viewModel.setProForTesting(checked) },
                     )
                 }
+            }
+
+            // Botón discreto para comprobar los recordatorios locales en un dispositivo real.
+            TextButton(
+                onClick = {
+                    viewModel.scheduleTestNotification()
+                    scope.launch { snackbarHostState.showSnackbar(testNotificationMessage) }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.settings_test_notification))
             }
         }
     }

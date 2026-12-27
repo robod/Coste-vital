@@ -283,6 +283,45 @@ class CostCalculatorTest {
     }
 
     // ---------------------------------------------------------------------
+    // interestSavedByExtraPayment
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun interestSavedByExtraPayment_withZeroRate_returnsZero() {
+        assertEquals(
+            0.0,
+            CostCalculator.interestSavedByExtraPayment(100000.0, 0.0, 20.0, 10000.0)!!,
+            DELTA,
+        )
+    }
+
+    @Test
+    fun interestSavedByExtraPayment_withPartialPayment_isPositiveAndBelowFullPayment() {
+        val partial = CostCalculator.interestSavedByExtraPayment(100000.0, 0.03, 20.0, 10000.0)!!
+        val full = CostCalculator.interestSavedByExtraPayment(100000.0, 0.03, 20.0, 100000.0)!!
+        assertTrue(partial > 0.0)
+        assertTrue(partial < full)
+        assertTrue(full in 30000.0..36000.0)
+    }
+
+    @Test
+    fun interestSavedByExtraPayment_withFullPayment_isLinearInPrincipalAndCapsExtra() {
+        val full = CostCalculator.interestSavedByExtraPayment(100000.0, 0.03, 20.0, 100000.0)!!
+        val half = CostCalculator.interestSavedByExtraPayment(100000.0, 0.03, 20.0, 50000.0)!!
+        val over = CostCalculator.interestSavedByExtraPayment(100000.0, 0.03, 20.0, 200000.0)!!
+        assertEquals(full, half * 2.0, DELTA)
+        assertEquals(full, over, DELTA)
+    }
+
+    @Test
+    fun interestSavedByExtraPayment_withInvalidArguments_returnsNull() {
+        assertEquals(null, CostCalculator.interestSavedByExtraPayment(0.0, 0.03, 20.0, 1000.0))
+        assertEquals(null, CostCalculator.interestSavedByExtraPayment(100000.0, -0.01, 20.0, 1000.0))
+        assertEquals(null, CostCalculator.interestSavedByExtraPayment(100000.0, 0.03, 0.0, 1000.0))
+        assertEquals(null, CostCalculator.interestSavedByExtraPayment(100000.0, 0.03, 20.0, 0.0))
+    }
+
+    // ---------------------------------------------------------------------
     // Constantes
     // ---------------------------------------------------------------------
 

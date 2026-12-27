@@ -1,5 +1,11 @@
 package com.costevital.app.ui.calculator
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,24 +21,30 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.costevital.app.R
 import com.costevital.app.billing.FakeBillingManager
@@ -41,12 +53,17 @@ import com.costevital.app.domain.CostCalculator
 import com.costevital.app.domain.UserSettings
 import com.costevital.app.ui.CosteVitalViewModel
 import com.costevital.app.ui.paywall.PaywallDialog
+import com.costevital.app.ui.paywall.PaywallReason
+import com.costevital.app.ui.share.ShareCardContent
+import com.costevital.app.ui.share.ShareCardData
 import com.costevital.app.ui.util.formatHours
 import com.costevital.app.ui.util.formatMoney
 import com.costevital.app.ui.util.formatPercent
 import com.costevital.app.ui.util.parseDecimalInput
 import com.costevital.app.ui.util.sanitizeDecimalInput
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Horizonte fijo que pide la SPEC para las tarjetas de valor futuro. */
 private const val FUTURE_YEARS = 10
@@ -68,36 +85,82 @@ fun CalculatorScreen(
     viewModel: CosteVitalViewModel,
     onGoToSettings: () -> Unit,
 ) {
+    val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val notificationsAsked by viewModel.notificationsAsked.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     var amountText by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf(PurchaseMode.ONE_TIME) }
     var titleText by rememberSaveable { mutableStateOf("") }
-    var showPaywall by rememberSaveable { mutableStateOf(false) }
+    var paywallReason by rememberSaveable { mutableStateOf<PaywallReason?>(null) }
+    var pendingPermissionPause by remember { mutableStateOf(false) }
+    var advancedEnabled by rememberSaveable { mutableStateOf(false) }
+    var principalText by rememberSaveable { mutableStateOf("") }
+    var mortgageRateText by rememberSaveable { mutableStateOf("") }
+    var mortgageYearsText by rememberSaveable { mutableStateOf("") }
 
     val amount = parseDecimalInput(amountText) ?: 0.0
     val symbol = settings.currencySymbol
     val projection = remember(amount, mode, settings) { calculateProjection(amount, mode, settings) }
     val defaultTitle = stringResource(R.string.paused_default_title, formatMoney(amount, symbol))
+    val modeLabel = stringResource(
+        when (mode) {
+            PurchaseMode.ONE_TIME -> R.string.calculator_mode_one_time
+            PurchaseMode.MONTHLY -> R.string.calculator_mode_monthly
+            PurchaseMode.YEARLY -> R.string.calculator_mode_yearly
+        },
+    )
     val pauseSavedMessage = stringResource(R.string.calculator_pause_saved)
     val proMessage = stringResource(R.string.paywall_unlocked)
+    val shareChooserTitle = stringResource(R.string.share_card_chooser_title)
+    val shareErrorMessage = stringResource(R.string.share_card_error)
     val freeLimitMessage = stringResource(
         R.string.calculator_pause_limits_free,
         FakeBillingManager.FREE_MAX_ACTIVE_PAUSES,
     )
 
-    if (showPaywall) {
+    // Si se desactiva Pro (interruptor de prueba), los escenarios avanzados se apagan.
+    LaunchedEffect(isPro) {
+        if (!isPro) advancedEnabled = false
+    }
+
+    paywallReason?.let { reason ->
         PaywallDialog(
-            onDismiss = { showPaywall = false },
+            reason = reason,
+            onDismiss = { paywallReason = null },
             onBuy = {
-                showPaywall = false
+                paywallReason = null
                 viewModel.purchasePro {
                     scope.launch { snackbarHostState.showSnackbar(proMessage) }
                 }
             },
         )
+    }
+
+    fun startPause() {
+        val title = titleText.trim().ifBlank { defaultTitle }
+        viewModel.pausePurchase(title, amount, mode) { saved ->
+            if (saved) {
+                titleText = ""
+                scope.launch { snackbarHostState.showSnackbar(pauseSavedMessage) }
+            } else {
+                paywallReason = PaywallReason.PAUSED_LIMIT
+            }
+        }
+    }
+
+    // Permiso de notificaciones (Android 13+): se pide la primera vez que se pulsa "Pausar 30 días".
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        // El permiso es opcional: la pausa se guarda aunque el usuario lo deniegue.
+        if (pendingPermissionPause) {
+            pendingPermissionPause = false
+            startPause()
+        }
     }
 
     Scaffold(
@@ -227,6 +290,156 @@ fun CalculatorScreen(
                 }
             }
 
+            // Escenarios avanzados (inflación y amortización): solo Pro
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.calculator_advanced_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (isPro && advancedEnabled) {
+                                        R.string.calculator_advanced_on
+                                    } else {
+                                        R.string.calculator_advanced_off
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = isPro && advancedEnabled,
+                            onCheckedChange = { checked ->
+                                if (checked && !isPro) {
+                                    paywallReason = PaywallReason.ADVANCED_SCENARIOS
+                                } else {
+                                    advancedEnabled = checked
+                                }
+                            },
+                        )
+                    }
+                    if (isPro && advancedEnabled) {
+                        Text(
+                            text = stringResource(R.string.calculator_advanced_amortization_title),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        OutlinedTextField(
+                            value = principalText,
+                            onValueChange = { principalText = sanitizeDecimalInput(it) },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.calculator_advanced_principal_label),
+                                )
+                            },
+                            prefix = { Text(text = symbol) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = mortgageRateText,
+                            onValueChange = { mortgageRateText = sanitizeDecimalInput(it) },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.calculator_advanced_rate_label),
+                                )
+                            },
+                            suffix = { Text(text = "%") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = mortgageYearsText,
+                            onValueChange = { mortgageYearsText = sanitizeDecimalInput(it) },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.calculator_advanced_years_label),
+                                )
+                            },
+                            suffix = {
+                                Text(text = stringResource(R.string.calculator_advanced_years_suffix))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        val principal = parseDecimalInput(principalText)
+                        val ratePercent = parseDecimalInput(mortgageRateText)
+                        val mortgageYears = parseDecimalInput(mortgageYearsText)
+                        val savedInterest = if (
+                            amount > 0.0 && principal != null && ratePercent != null &&
+                            mortgageYears != null
+                        ) {
+                            CostCalculator.interestSavedByExtraPayment(
+                                principal = principal,
+                                annualRate = ratePercent / 100.0,
+                                remainingYears = mortgageYears,
+                                extraPayment = amount,
+                            )
+                        } else {
+                            null
+                        }
+                        Text(
+                            text = if (savedInterest != null) {
+                                stringResource(
+                                    R.string.calculator_advanced_amortization_result,
+                                    formatMoney(savedInterest, symbol),
+                                )
+                            } else {
+                                stringResource(R.string.calculator_advanced_amortization_hint)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (savedInterest != null) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+            }
+
+            // Compartir tarjeta (PNG en cacheDir/shared + FileProvider + ACTION_SEND)
+            OutlinedButton(
+                onClick = {
+                    val data = ShareCardData(
+                        amountText = formatMoney(amount, symbol),
+                        modeText = modeLabel,
+                        hoursText = if (settings.isProfileConfigured && projection.hours != null) {
+                            formatHours(projection.hours)
+                        } else {
+                            null
+                        },
+                        opportunityText = formatMoney(projection.futureValue, symbol),
+                        opportunityYears = FUTURE_YEARS,
+                    )
+                    scope.launch {
+                        try {
+                            val file = withContext(Dispatchers.IO) {
+                                ShareCardContent.savePng(context, data)
+                            }
+                            val sendIntent = ShareCardContent.shareIntent(context, file)
+                            context.startActivity(Intent.createChooser(sendIntent, shareChooserTitle))
+                        } catch (error: Exception) {
+                            snackbarHostState.showSnackbar(shareErrorMessage)
+                        }
+                    }
+                },
+                enabled = amount > 0.0,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.share_card_button))
+            }
+
             // Pausar la compra 30 días
             Text(
                 text = stringResource(R.string.calculator_pause_section),
@@ -242,14 +455,19 @@ fun CalculatorScreen(
             )
             Button(
                 onClick = {
-                    val title = titleText.trim().ifBlank { defaultTitle }
-                    viewModel.pausePurchase(title, amount, mode) { saved ->
-                        if (saved) {
-                            titleText = ""
-                            scope.launch { snackbarHostState.showSnackbar(pauseSavedMessage) }
-                        } else {
-                            showPaywall = true
-                        }
+                    val needsNotificationPermission =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !notificationsAsked &&
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS,
+                            ) != PackageManager.PERMISSION_GRANTED
+                    if (needsNotificationPermission) {
+                        pendingPermissionPause = true
+                        viewModel.markNotificationsAsked()
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        startPause()
                     }
                 },
                 enabled = amount > 0.0,

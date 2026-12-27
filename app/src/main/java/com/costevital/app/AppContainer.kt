@@ -10,7 +10,7 @@ import com.costevital.app.data.prefs.SettingsRepository
 
 /** Inyección manual de dependencias: sin frameworks externos. */
 class AppContainer(context: Context) {
-    private val appContext = context.applicationContext
+    val appContext: Context = context.applicationContext
 
     private val database: CosteVitalDatabase = Room.databaseBuilder(
         appContext,

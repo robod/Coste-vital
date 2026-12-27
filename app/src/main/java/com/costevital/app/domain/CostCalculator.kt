@@ -77,4 +77,34 @@ object CostCalculator {
         return monthlyAmount *
             (((1.0 + monthlyRate).pow(12.0 * years) - 1.0) / monthlyRate)
     }
+
+    /**
+     * Estimación simple del ahorro de intereses al aplicar [extraPayment] al capital
+     * pendiente [principal] de una hipoteca con interés anual [annualRate] y
+     * [remainingYears] de vida restante (cuota francesa, capitalización mensual).
+     *
+     * Devuelve null si algún dato no permite calcular y 0.0 si la tasa es 0.
+     * Si [extraPayment] supera el capital pendiente, se limita a ese capital.
+     */
+    fun interestSavedByExtraPayment(
+        principal: Double,
+        annualRate: Double,
+        remainingYears: Double,
+        extraPayment: Double,
+    ): Double? {
+        if (!principal.isFinite() || principal <= 0.0) return null
+        if (!annualRate.isFinite() || annualRate < 0.0) return null
+        if (!remainingYears.isFinite() || remainingYears <= 0.0) return null
+        if (!extraPayment.isFinite() || extraPayment <= 0.0) return null
+        val months = remainingYears * 12.0
+        val monthlyRate = annualRate / 12.0
+        if (monthlyRate == 0.0) return 0.0
+        fun totalInterest(amount: Double): Double {
+            if (amount <= 0.0) return 0.0
+            val payment = amount * monthlyRate / (1.0 - (1.0 + monthlyRate).pow(-months))
+            return payment * months - amount
+        }
+        val applied = extraPayment.coerceAtMost(principal)
+        return (totalInterest(principal) - totalInterest(principal - applied)).coerceAtLeast(0.0)
+    }
 }

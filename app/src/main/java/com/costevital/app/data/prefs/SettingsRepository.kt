@@ -3,6 +3,7 @@ package com.costevital.app.data.prefs
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -23,11 +24,21 @@ class SettingsRepository(context: Context) {
 
     private val dataStore = context.applicationContext.settingsDataStore
 
-    val settings: Flow<UserSettings> = dataStore.data
+    private val preferences: Flow<Preferences> = dataStore.data
         .catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error
         }
-        .map(::toSettings)
+
+    val settings: Flow<UserSettings> = preferences.map(::toSettings)
+
+    /** Indica si ya se pidió el permiso de notificaciones (solo se pide una vez). */
+    val notificationsAsked: Flow<Boolean> = preferences.map { it[KEY_NOTIFICATIONS_ASKED] ?: false }
+
+    suspend fun markNotificationsAsked() {
+        dataStore.edit { preferences ->
+            preferences[KEY_NOTIFICATIONS_ASKED] = true
+        }
+    }
 
     suspend fun save(settings: UserSettings) {
         dataStore.edit { preferences ->
@@ -58,5 +69,6 @@ class SettingsRepository(context: Context) {
         val KEY_EXPECTED_ANNUAL_RETURN = doublePreferencesKey("expected_annual_return")
         val KEY_INFLATION_RATE = doublePreferencesKey("inflation_rate")
         val KEY_CURRENCY_SYMBOL = stringPreferencesKey("currency_symbol")
+        val KEY_NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
     }
 }

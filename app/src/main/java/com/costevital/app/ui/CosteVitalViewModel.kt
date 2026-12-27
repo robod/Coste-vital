@@ -7,24 +7,30 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.costevital.app.AppContainer
 import com.costevital.app.billing.FakeBillingManager
+import com.costevital.app.data.CosteVitalRepository
 import com.costevital.app.data.local.BillingCycle
 import com.costevital.app.data.local.PausedItem
 import com.costevital.app.data.local.PurchaseMode
 import com.costevital.app.data.local.SubscriptionItem
 import com.costevital.app.domain.UserSettings
+import com.costevital.app.notifications.PauseReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Estado y acciones compartidos por las pantallas de la Fase 2. */
+/** Estado y acciones compartidos por las pantallas. */
 class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
 
     private val repository = container.repository
     private val billing = container.billing
+    private val appContext = container.appContext
 
     val settings: StateFlow<UserSettings> = container.settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UserSettings.DEFAULT)
+
+    val notificationsAsked: StateFlow<Boolean> = container.settingsRepository.notificationsAsked
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
     val waitingItems: StateFlow<List<PausedItem>> = repository.waitingPausedItems
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
@@ -37,7 +43,10 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
 
     val isPro: StateFlow<Boolean> = billing.isPro
 
-    /** Guarda una pausa de 30 días. [onResult] recibe false si se alcanzó el límite gratis. */
+    /**
+     * Guarda una pausa de 30 días y programa su recordatorio local.
+     * [onResult] recibe false si se alcanzó el límite gratis.
+     */
     fun pausePurchase(
         title: String,
         amount: Double,
@@ -49,19 +58,37 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
             return
         }
         viewModelScope.launch {
-            val saved = repository.addPausedItem(title, amount, mode, System.currentTimeMillis())
-            onResult(saved)
+            val now = System.currentTimeMillis()
+            val id = repository.addPausedItem(title, amount, mode, now)
+            if (id != null) {
+                PauseReminderScheduler.schedule(
+                    context = appContext,
+                    itemId = id,
+                    remindAtEpochMs = now + CosteVitalRepository.PAUSE_DURATION_MS,
+                )
+                onResult(true)
+            } else {
+                onResult(false)
+            }
         }
     }
 
+    /** Marca la pausa como comprada y cancela su recordatorio pendiente. */
     fun markBought(id: Long) {
-        viewModelScope.launch { repository.markBought(id) }
+        viewModelScope.launch {
+            repository.markBought(id)
+            PauseReminderScheduler.cancel(appContext, id)
+        }
     }
 
     /** [onResult] recibe true solo si se registró un SavedEvent nuevo. */
     fun markSaved(id: Long, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
-            onResult(repository.markSaved(id, System.currentTimeMillis()))
+            val added = repository.markSaved(id, System.currentTimeMillis())
+            if (added) {
+                PauseReminderScheduler.cancel(appContext, id)
+            }
+            onResult(added)
         }
     }
 
@@ -98,7 +125,17 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.settingsRepository.save(settings) }
     }
 
-    /** Compra Pro (en la Fase 2 usa [FakeBillingManager]). */
+    /** Marca que ya se pidió el permiso de notificaciones. */
+    fun markNotificationsAsked() {
+        viewModelScope.launch { container.settingsRepository.markNotificationsAsked() }
+    }
+
+    /** Programa la notificación de prueba del botón de Ajustes. */
+    fun scheduleTestNotification() {
+        PauseReminderScheduler.scheduleTest(appContext)
+    }
+
+    /** Compra Pro (hasta la Fase 4 usa [FakeBillingManager]). */
     fun purchasePro(onPurchased: () -> Unit = {}) {
         viewModelScope.launch {
             val result = billing.purchasePro()

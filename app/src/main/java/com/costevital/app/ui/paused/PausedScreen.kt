@@ -45,6 +45,7 @@ import com.costevital.app.data.local.PurchaseMode
 import com.costevital.app.data.local.SubscriptionItem
 import com.costevital.app.ui.CosteVitalViewModel
 import com.costevital.app.ui.paywall.PaywallDialog
+import com.costevital.app.ui.paywall.PaywallReason
 import com.costevital.app.ui.util.formatMoney
 import com.costevital.app.ui.util.parseDecimalInput
 import com.costevital.app.ui.util.sanitizeDecimalInput
@@ -63,7 +64,7 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    var showPaywall by rememberSaveable { mutableStateOf(false) }
+    var paywallReason by rememberSaveable { mutableStateOf<PaywallReason?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     val symbol = settings.currencySymbol
@@ -80,11 +81,12 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
         .filter { it.active }
         .sumOf { if (it.billingCycle == BillingCycle.MONTHLY) it.amount * 12.0 else it.amount }
 
-    if (showPaywall) {
+    paywallReason?.let { reason ->
         PaywallDialog(
-            onDismiss = { showPaywall = false },
+            reason = reason,
+            onDismiss = { paywallReason = null },
             onBuy = {
-                showPaywall = false
+                paywallReason = null
                 viewModel.purchasePro {
                     scope.launch { snackbarHostState.showSnackbar(proMessage) }
                 }
@@ -101,7 +103,7 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
                     if (added) {
                         scope.launch { snackbarHostState.showSnackbar(addedMessage) }
                     } else {
-                        showPaywall = true
+                        paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
                     }
                 }
             },
@@ -207,7 +209,7 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
                         symbol = symbol,
                         onActiveChange = { active ->
                             viewModel.setSubscriptionActive(item, active) {
-                                showPaywall = true
+                                paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
                             }
                         },
                     )
@@ -216,7 +218,7 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
             Button(
                 onClick = {
                     if (!viewModel.canAddSubscription(activeSubscriptionCount)) {
-                        showPaywall = true
+                        paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
                     } else {
                         showAddDialog = true
                     }

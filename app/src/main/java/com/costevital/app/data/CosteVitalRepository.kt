@@ -29,17 +29,18 @@ class CosteVitalRepository(
 
     /**
      * Guarda una pausa de 30 días si el plan lo permite.
-     * Devuelve false si se alcanzó el límite del tier gratis (la UI abre el paywall).
+     * Devuelve el id del [PausedItem] creado, o null si se alcanzó el límite gratis
+     * (la UI abre el paywall).
      */
     suspend fun addPausedItem(
         title: String,
         amount: Double,
         mode: PurchaseMode,
         nowMs: Long,
-    ): Boolean = database.withTransaction {
+    ): Long? = database.withTransaction {
         val activeCount = pausedDao.countByStatus(PausedStatus.WAITING)
         if (!billing.canAddPausedItem(activeCount)) {
-            false
+            null
         } else {
             pausedDao.insert(
                 PausedItem(
@@ -51,9 +52,11 @@ class CosteVitalRepository(
                     status = PausedStatus.WAITING,
                 ),
             )
-            true
         }
     }
+
+    /** Lectura puntual de una pausa (la usa el worker de recordatorios). */
+    suspend fun getPausedItem(id: Long): PausedItem? = pausedDao.getById(id)
 
     suspend fun markBought(id: Long) {
         database.withTransaction {
