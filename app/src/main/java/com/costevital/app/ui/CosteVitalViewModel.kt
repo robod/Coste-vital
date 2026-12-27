@@ -1,5 +1,6 @@
 package com.costevital.app.ui
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -14,6 +15,7 @@ import com.costevital.app.data.local.PurchaseMode
 import com.costevital.app.data.local.SubscriptionItem
 import com.costevital.app.domain.UserSettings
 import com.costevital.app.notifications.PauseReminderScheduler
+import com.costevital.app.widget.refreshSavedAmountWidget
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -42,6 +44,9 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0.0)
 
     val isPro: StateFlow<Boolean> = billing.isPro
+
+    /** Precio formateado del producto segun Google Play; null si no esta disponible. */
+    val priceText: StateFlow<String?> = billing.priceText
 
     /**
      * Guarda una pausa de 30 días y programa su recordatorio local.
@@ -87,6 +92,7 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
             val added = repository.markSaved(id, System.currentTimeMillis())
             if (added) {
                 PauseReminderScheduler.cancel(appContext, id)
+                refreshSavedAmountWidget(appContext)
             }
             onResult(added)
         }
@@ -122,7 +128,11 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun saveSettings(settings: UserSettings) {
-        viewModelScope.launch { container.settingsRepository.save(settings) }
+        viewModelScope.launch {
+            container.settingsRepository.save(settings)
+            // El widget muestra la moneda elegida: se refresca al guardar los ajustes.
+            refreshSavedAmountWidget(appContext)
+        }
     }
 
     /** Marca que ya se pidió el permiso de notificaciones. */
@@ -135,21 +145,42 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
         PauseReminderScheduler.scheduleTest(appContext)
     }
 
-    /** Compra Pro (hasta la Fase 4 usa [FakeBillingManager]). */
-    fun purchasePro(onPurchased: () -> Unit = {}) {
+    /**
+     * Compra Pro desde [activity]. En release usa Google Play Billing;
+     * en debug usa [FakeBillingManager].
+     */
+    fun purchasePro(
+        activity: Activity,
+        onPurchased: () -> Unit = {},
+        onFailed: () -> Unit = {},
+    ) {
+        billing.purchasePro(activity) { result ->
+            if (result.isSuccess) {
+                viewModelScope.launch { refreshSavedAmountWidget(appContext) }
+                onPurchased()
+            } else {
+                onFailed()
+            }
+        }
+    }
+
+    /** Restaura las compras desde Google Play. [onResult] recibe null si hubo error. */
+    fun restorePurchases(onResult: (Boolean?) -> Unit) {
         viewModelScope.launch {
-            val result = billing.purchasePro()
-            if (result.isSuccess) onPurchased()
+            val pro = billing.restorePurchases().getOrNull()
+            if (pro == true) refreshSavedAmountWidget(appContext)
+            onResult(pro)
         }
     }
 
     /**
-     * Alterna el estado Pro con [FakeBillingManager] para probar los límites (Gratis / Pro).
-     * En la Fase 4 lo sustituye Google Play Billing.
+     * Solo en debug: alterna el estado Pro con [FakeBillingManager] para probar los límites.
+     * En release el cast falla y no hace nada (el interruptor no se muestra).
      */
     fun setProForTesting(isPro: Boolean) {
         val fake = billing as? FakeBillingManager ?: return
         fake.setProForTesting(isPro)
+        viewModelScope.launch { refreshSavedAmountWidget(appContext) }
     }
 
     companion object {

@@ -101,6 +101,8 @@
     <string name="paywall_reason_advanced">Los escenarios avanzados de inflación y amortización son de Pro.</string>
     <string name="paywall_message">Pago único: pagas una vez y es tuyo para siempre. Sin suscripciones ni anuncios. Incluye pausas y suscripciones ilimitadas y escenarios avanzados.</string>
     <string name="paywall_buy">Desbloquear Pro</string>
+    <string name="paywall_buy_with_price">Desbloquear Pro por %1$s</string>
+    <string name="paywall_purchase_error">No se pudo completar la compra. Inténtalo de nuevo.</string>
     <string name="paywall_not_now">Ahora no</string>
     <string name="paywall_unlocked">Pro activado. Ya no hay límites.</string>
 
@@ -118,7 +120,17 @@
     <string name="settings_invalid">Revisa los campos antes de guardar.</string>
     <string name="settings_test_notification">Probar notificación en 5 s</string>
     <string name="settings_test_notification_scheduled">Notificación de prueba programada para dentro de 5 segundos.</string>
+    <string name="settings_restore_purchases">Restaurar compras</string>
+    <string name="settings_restore_found">Pro restaurado.</string>
+    <string name="settings_restore_none">No se encontraron compras.</string>
+    <string name="settings_restore_error">No se pudo conectar con Google Play.</string>
     <string name="settings_pro_title">Modo Pro (prueba)</string>
     <string name="settings_pro_free">Gratis: 3 pausas activas y 3 suscripciones activas.</string>
     <string name="settings_pro_active">Pro activo: sin límites.</string>
+
+    <!-- Widget de pantalla de inicio -->
+    <string name="widget_label">Ahorro evitado</string>
+    <string name="widget_description">Muestra el dinero evitado este año en CosteVital.</string>
+    <string name="widget_title">Ahorro evitado este año</string>
+    <string name="widget_pro_locked">Disponible con CosteVital Pro</string>
 </resources>

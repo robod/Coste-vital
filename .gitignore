@@ -12,3 +12,8 @@ local.properties
 captures/
 *.apk
 *.aab
+
+# Firma de release (nunca subir keystores ni contraseñas)
+keystore.properties
+*.jks
+*.keystore

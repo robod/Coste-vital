@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.costevital.app.BuildConfig
 import com.costevital.app.R
 import com.costevital.app.domain.UserSettings
 import com.costevital.app.ui.CosteVitalViewModel
@@ -88,6 +89,9 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
     val savedMessage = stringResource(R.string.settings_saved)
     val invalidMessage = stringResource(R.string.settings_invalid)
     val testNotificationMessage = stringResource(R.string.settings_test_notification_scheduled)
+    val restoreFoundMessage = stringResource(R.string.settings_restore_found)
+    val restoreNoneMessage = stringResource(R.string.settings_restore_none)
+    val restoreErrorMessage = stringResource(R.string.settings_restore_error)
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -170,33 +174,53 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
                 Text(text = stringResource(R.string.settings_save))
             }
 
-            // Interruptor de prueba: alterna FakeBillingManager entre Gratis y Pro.
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_pro_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            text = stringResource(
-                                if (isPro) R.string.settings_pro_active else R.string.settings_pro_free,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Interruptor de prueba SOLO en debug: alterna FakeBillingManager entre Gratis y Pro.
+            // En release no se muestra y la facturación es siempre Google Play Billing.
+            if (BuildConfig.DEBUG) {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_pro_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (isPro) R.string.settings_pro_active else R.string.settings_pro_free,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = isPro,
+                            onCheckedChange = { checked -> viewModel.setProForTesting(checked) },
                         )
                     }
-                    Switch(
-                        checked = isPro,
-                        onCheckedChange = { checked -> viewModel.setProForTesting(checked) },
-                    )
                 }
+            }
+
+            // Restauración de compras (consulta Google Play en release).
+            TextButton(
+                onClick = {
+                    viewModel.restorePurchases { pro ->
+                        val message = when (pro) {
+                            null -> restoreErrorMessage
+                            true -> restoreFoundMessage
+                            false -> restoreNoneMessage
+                        }
+                        scope.launch { snackbarHostState.showSnackbar(message) }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.settings_restore_purchases))
             }
 
             // Botón discreto para comprobar los recordatorios locales en un dispositivo real.

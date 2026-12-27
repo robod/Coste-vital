@@ -20,4 +20,7 @@ interface SavedEventDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(event: SavedEvent): Long
+
+    @Query("SELECT IFNULL(SUM(amountSaved), 0.0) FROM saved_events WHERE savedAtEpochMs >= :startMs AND savedAtEpochMs < :endMs")
+    suspend fun totalSavedBetween(startMs: Long, endMs: Long): Double
 }

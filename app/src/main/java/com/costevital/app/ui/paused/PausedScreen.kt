@@ -1,5 +1,6 @@
 package com.costevital.app.ui.paused
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,7 +62,10 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
     val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
     val totalSaved by viewModel.totalSaved.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val priceText by viewModel.priceText.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
+    val activity = context as? Activity
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -72,6 +77,7 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
     val alreadyMessage = stringResource(R.string.paused_saved_already)
     val addedMessage = stringResource(R.string.paused_subscription_added)
     val proMessage = stringResource(R.string.paywall_unlocked)
+    val purchaseErrorMessage = stringResource(R.string.paywall_purchase_error)
     val freeLimitMessage = stringResource(
         R.string.paused_subscription_limits_free,
         FakeBillingManager.FREE_MAX_ACTIVE_SUBSCRIPTIONS,
@@ -84,11 +90,18 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
     paywallReason?.let { reason ->
         PaywallDialog(
             reason = reason,
+            priceText = priceText,
             onDismiss = { paywallReason = null },
             onBuy = {
                 paywallReason = null
-                viewModel.purchasePro {
-                    scope.launch { snackbarHostState.showSnackbar(proMessage) }
+                if (activity == null) {
+                    scope.launch { snackbarHostState.showSnackbar(purchaseErrorMessage) }
+                } else {
+                    viewModel.purchasePro(
+                        activity = activity,
+                        onPurchased = { scope.launch { snackbarHostState.showSnackbar(proMessage) } },
+                        onFailed = { scope.launch { snackbarHostState.showSnackbar(purchaseErrorMessage) } },
+                    )
                 }
             },
         )

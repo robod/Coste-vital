@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.costevital.app.billing.BillingManager
 import com.costevital.app.billing.FakeBillingManager
+import com.costevital.app.billing.PlayBillingManager
 import com.costevital.app.data.CosteVitalRepository
 import com.costevital.app.data.local.CosteVitalDatabase
 import com.costevital.app.data.prefs.SettingsRepository
@@ -18,7 +19,12 @@ class AppContainer(context: Context) {
         "costevital.db",
     ).build()
 
-    val billing: BillingManager = FakeBillingManager()
+    // Debug usa la facturación simulada; release usa siempre Google Play Billing.
+    val billing: BillingManager = if (BuildConfig.DEBUG) {
+        FakeBillingManager()
+    } else {
+        PlayBillingManager(appContext)
+    }
     val settingsRepository = SettingsRepository(appContext)
     val repository = CosteVitalRepository(database, billing)
 }

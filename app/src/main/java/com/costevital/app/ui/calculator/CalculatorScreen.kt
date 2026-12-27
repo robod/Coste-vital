@@ -1,6 +1,7 @@
 package com.costevital.app.ui.calculator
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -88,6 +89,7 @@ fun CalculatorScreen(
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val priceText by viewModel.priceText.collectAsStateWithLifecycle()
     val notificationsAsked by viewModel.notificationsAsked.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -117,6 +119,8 @@ fun CalculatorScreen(
     val proMessage = stringResource(R.string.paywall_unlocked)
     val shareChooserTitle = stringResource(R.string.share_card_chooser_title)
     val shareErrorMessage = stringResource(R.string.share_card_error)
+    val purchaseErrorMessage = stringResource(R.string.paywall_purchase_error)
+    val activity = context as? Activity
     val freeLimitMessage = stringResource(
         R.string.calculator_pause_limits_free,
         FakeBillingManager.FREE_MAX_ACTIVE_PAUSES,
@@ -130,11 +134,18 @@ fun CalculatorScreen(
     paywallReason?.let { reason ->
         PaywallDialog(
             reason = reason,
+            priceText = priceText,
             onDismiss = { paywallReason = null },
             onBuy = {
                 paywallReason = null
-                viewModel.purchasePro {
-                    scope.launch { snackbarHostState.showSnackbar(proMessage) }
+                if (activity == null) {
+                    scope.launch { snackbarHostState.showSnackbar(purchaseErrorMessage) }
+                } else {
+                    viewModel.purchasePro(
+                        activity = activity,
+                        onPurchased = { scope.launch { snackbarHostState.showSnackbar(proMessage) } },
+                        onFailed = { scope.launch { snackbarHostState.showSnackbar(purchaseErrorMessage) } },
+                    )
                 }
             },
         )

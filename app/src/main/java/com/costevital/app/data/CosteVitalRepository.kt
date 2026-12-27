@@ -9,6 +9,7 @@ import com.costevital.app.data.local.PausedStatus
 import com.costevital.app.data.local.PurchaseMode
 import com.costevital.app.data.local.SavedEvent
 import com.costevital.app.data.local.SubscriptionItem
+import java.util.Calendar
 import kotlinx.coroutines.flow.Flow
 
 /** Acceso a Room con las reglas de negocio de pausas, suscripciones y ahorro. */
@@ -106,6 +107,22 @@ class CosteVitalRepository(
 
     suspend fun setSubscriptionActive(item: SubscriptionItem, active: Boolean) {
         subscriptionDao.update(item.copy(active = active))
+    }
+
+    /** Dinero evitado en el año natural de [nowMs]. Lo usa el widget de pantalla de inicio. */
+    suspend fun totalSavedThisYear(nowMs: Long = System.currentTimeMillis()): Double {
+        val calendar = Calendar.getInstance().apply {
+            timeInMillis = nowMs
+            set(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val startMs = calendar.timeInMillis
+        calendar.add(Calendar.YEAR, 1)
+        val endMs = calendar.timeInMillis
+        return savedEventDao.totalSavedBetween(startMs, endMs)
     }
 
     companion object {

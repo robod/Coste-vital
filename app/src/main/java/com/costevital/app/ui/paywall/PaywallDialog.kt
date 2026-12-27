@@ -22,11 +22,13 @@ enum class PaywallReason {
 
 /**
  * Diálogo del paywall. Explica el motivo y aclara que Pro es un pago único,
- * sin suscripciones ni anuncios. Hasta la Fase 4 la compra la simula FakeBillingManager.
+ * sin suscripciones ni anuncios. Si Google Play devuelve el precio formateado
+ * ([priceText]), el botón lo muestra; si no, usa el texto de respaldo de strings.xml.
  */
 @Composable
 fun PaywallDialog(
     reason: PaywallReason,
+    priceText: String?,
     onDismiss: () -> Unit,
     onBuy: () -> Unit,
 ) {
@@ -59,7 +61,11 @@ fun PaywallDialog(
         },
         confirmButton = {
             TextButton(onClick = onBuy) {
-                Text(text = stringResource(R.string.paywall_buy))
+                Text(
+                    text = priceText?.let {
+                        stringResource(R.string.paywall_buy_with_price, it)
+                    } ?: stringResource(R.string.paywall_buy),
+                )
             }
         },
         dismissButton = {
