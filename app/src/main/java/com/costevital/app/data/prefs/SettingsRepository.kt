@@ -34,6 +34,20 @@ class SettingsRepository(context: Context) {
     /** Indica si ya se pidió el permiso de notificaciones (solo se pide una vez). */
     val notificationsAsked: Flow<Boolean> = preferences.map { it[KEY_NOTIFICATIONS_ASKED] ?: false }
 
+    /**
+     * Indica si ya se completó el onboarding inicial. Se infiere del perfil guardado
+     * (salario > 0) para no repetirlo a usuarios que ya tenían datos.
+     */
+    val onboardingCompleted: Flow<Boolean> = preferences.map {
+        it[KEY_ONBOARDING_COMPLETED] ?: ((it[KEY_MONTHLY_NET_SALARY] ?: 0.0) > 0.0)
+    }
+
+    suspend fun markOnboardingCompleted() {
+        dataStore.edit { preferences ->
+            preferences[KEY_ONBOARDING_COMPLETED] = true
+        }
+    }
+
     suspend fun markNotificationsAsked() {
         dataStore.edit { preferences ->
             preferences[KEY_NOTIFICATIONS_ASKED] = true
@@ -81,5 +95,6 @@ class SettingsRepository(context: Context) {
         val KEY_INFLATION_RATE = doublePreferencesKey("inflation_rate")
         val KEY_CURRENCY_SYMBOL = stringPreferencesKey("currency_symbol")
         val KEY_NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
+        val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

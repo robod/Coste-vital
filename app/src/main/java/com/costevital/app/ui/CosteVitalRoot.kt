@@ -11,6 +11,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -22,6 +23,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.costevital.app.R
 import com.costevital.app.ui.calculator.CalculatorScreen
+import com.costevital.app.ui.onboarding.OnboardingScreen
 import com.costevital.app.ui.history.HistoryScreen
 import com.costevital.app.ui.paused.PausedScreen
 import com.costevital.app.ui.settings.SettingsScreen
@@ -49,6 +51,11 @@ private val bottomItems = listOf(
 /** Raíz de la UI: barra inferior con Calculadora, En pausa, Historial y Ajustes. */
 @Composable
 fun CosteVitalRoot(viewModel: CosteVitalViewModel) {
+    val onboardingCompleted by viewModel.onboardingCompleted.collectAsStateWithLifecycle()
+    if (!onboardingCompleted) {
+        OnboardingScreen(viewModel = viewModel)
+        return
+    }
     val navController = rememberNavController()
     Scaffold(
         modifier = Modifier.fillMaxSize(),

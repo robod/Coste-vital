@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">CosteVital</string>
 
+    <!-- Onboarding -->
+    <string name="onboarding_title">Bienvenido a CosteVital</string>
+    <string name="onboarding_subtitle">Configura tu perfil para ver cuánto cuesta cada compra en horas de trabajo.</string>
+    <string name="onboarding_continue">Empezar</string>
+
     <!-- Navegación inferior -->
     <string name="nav_calculator">Coste</string>
     <string name="nav_paused">Ahorro</string>

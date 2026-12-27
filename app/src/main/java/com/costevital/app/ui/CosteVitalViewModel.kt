@@ -35,6 +35,9 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
     val notificationsAsked: StateFlow<Boolean> = container.settingsRepository.notificationsAsked
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
+    val onboardingCompleted: StateFlow<Boolean> = container.settingsRepository.onboardingCompleted
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), true)
+
     val waitingItems: StateFlow<List<PausedItem>> = repository.waitingPausedItems
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
@@ -134,6 +137,7 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
     fun saveSettings(settings: UserSettings) {
         viewModelScope.launch {
             container.settingsRepository.save(settings)
+            container.settingsRepository.markOnboardingCompleted()
             // El widget muestra la moneda elegida: se refresca al guardar los ajustes.
             refreshSavedAmountWidget(appContext)
         }
