@@ -21,6 +21,14 @@ fun formatHours(hours: Double): String {
     return "$number h"
 }
 
+/** Número con hasta un decimal y sin ceros de más. Ejemplo: 3.5 -> "3,5", 2.0 -> "2". */
+fun formatShortNumber(value: Double): String {
+    return NumberFormat.getNumberInstance().apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 1
+    }.format(value)
+}
+
 /** Convierte una tasa en tanto por uno a texto. Ejemplo: 0.025 -> "2,5 %". */
 fun formatPercent(rate: Double): String {
     val number = NumberFormat.getNumberInstance().apply {

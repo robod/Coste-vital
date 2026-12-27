@@ -19,6 +19,24 @@
     <string name="calculator_mode_yearly">Anual</string>
     <string name="calculator_hours_title">Horas de trabajo neto</string>
     <string name="calculator_hours_caption">Con un salario neto de %1$s al mes</string>
+    <string name="calculator_hours_less_than_day">Menos de una jornada laboral</string>
+    <string name="calculator_hours_long_weekend">Un fin de semana largo de trabajo</string>
+    <plurals name="calculator_hours_workdays">
+        <item quantity="one">~%1$s jornada laboral</item>
+        <item quantity="other">~%1$s jornadas laborales</item>
+    </plurals>
+    <plurals name="calculator_hours_weeks">
+        <item quantity="one">~%1$s semana de trabajo</item>
+        <item quantity="other">~%1$s semanas de trabajo</item>
+    </plurals>
+    <plurals name="calculator_hours_months">
+        <item quantity="one">~%1$s mes de trabajo</item>
+        <item quantity="other">~%1$s meses de trabajo</item>
+    </plurals>
+    <plurals name="calculator_hours_years">
+        <item quantity="one">~%1$s año de trabajo</item>
+        <item quantity="other">~%1$s años de trabajo</item>
+    </plurals>
     <string name="calculator_hours_missing">Configura tu salario neto mensual para ver cuántas horas de trabajo cuesta esta compra.</string>
     <string name="calculator_go_to_settings">Ir a Ajustes</string>
     <string name="calculator_future_title">Valor futuro a 10 años</string>

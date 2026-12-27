@@ -350,6 +350,63 @@ class CostCalculatorTest {
     }
 
     // ---------------------------------------------------------------------
+    // tangibleWorkTime
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun tangibleWorkTime_withLessThanHalfDay_isLessThanDay() {
+        val result = CostCalculator.tangibleWorkTime(2.0, 40.0)!!
+        assertEquals(WorkTimeUnit.LESS_THAN_DAY, result.unit)
+    }
+
+    @Test
+    fun tangibleWorkTime_withDays_usesWorkdays() {
+        val result = CostCalculator.tangibleWorkTime(28.0, 40.0)!!
+        assertEquals(WorkTimeUnit.WORKDAYS, result.unit)
+        assertEquals(3.5, result.amount, DELTA)
+    }
+
+    @Test
+    fun tangibleWorkTime_withThreeDays_isLongWeekend() {
+        val result = CostCalculator.tangibleWorkTime(24.0, 40.0)!!
+        assertEquals(WorkTimeUnit.LONG_WEEKEND, result.unit)
+    }
+
+    @Test
+    fun tangibleWorkTime_withWeeksMonthsYears_usesBiggerUnits() {
+        // 60 h con 40 h/semana = 1,5 semanas
+        val weeks = CostCalculator.tangibleWorkTime(60.0, 40.0)!!
+        assertEquals(WorkTimeUnit.WEEKS, weeks.unit)
+        assertEquals(1.5, weeks.amount, DELTA)
+        // 40 h/semana * 52 / 12 = 173,33 h/mes; 520 h = 3 meses
+        val months = CostCalculator.tangibleWorkTime(520.0, 40.0)!!
+        assertEquals(WorkTimeUnit.MONTHS, months.unit)
+        assertEquals(3.0, months.amount, DELTA)
+        // 2080 h = 1 año a 40 h/semana
+        val years = CostCalculator.tangibleWorkTime(2080.0, 40.0)!!
+        assertEquals(WorkTimeUnit.YEARS, years.unit)
+        assertEquals(1.0, years.amount, DELTA)
+    }
+
+    @Test
+    fun tangibleWorkTime_usesConfiguredWeeklyHours() {
+        // Con 20 h/semana, 28 h son 7 jornadas (4 h por jornada) -> 1,4 semanas
+        val result = CostCalculator.tangibleWorkTime(28.0, 20.0)!!
+        assertEquals(WorkTimeUnit.WEEKS, result.unit)
+        assertEquals(1.4, result.amount, DELTA)
+    }
+
+    @Test
+    fun tangibleWorkTime_withInvalidArguments_returnsNull() {
+        assertNull(CostCalculator.tangibleWorkTime(0.0, 40.0))
+        assertNull(CostCalculator.tangibleWorkTime(-5.0, 40.0))
+        assertNull(CostCalculator.tangibleWorkTime(Double.NaN, 40.0))
+        assertNull(CostCalculator.tangibleWorkTime(10.0, 0.0))
+        assertNull(CostCalculator.tangibleWorkTime(10.0, -40.0))
+        assertNull(CostCalculator.tangibleWorkTime(10.0, Double.POSITIVE_INFINITY))
+    }
+
+    // ---------------------------------------------------------------------
     // Constantes
     // ---------------------------------------------------------------------
 

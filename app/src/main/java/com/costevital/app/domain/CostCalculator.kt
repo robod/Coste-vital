@@ -10,6 +10,12 @@ import kotlin.math.pow
  * - Un resultado 0.0 indica que la tasa hace desaparecer el capital
  *   (por ejemplo, una rentabilidad anual <= -100 %).
  */
+/** Unidad de una equivalencia de horas de trabajo. */
+enum class WorkTimeUnit { LESS_THAN_DAY, WORKDAYS, LONG_WEEKEND, WEEKS, MONTHS, YEARS }
+
+/** Equivalencia tangible: [amount] unidades de [unit]. */
+data class WorkTimeEquivalent(val amount: Double, val unit: WorkTimeUnit)
+
 object CostCalculator {
 
     /** Horizontes de inversión que muestra la Calculadora. */
@@ -42,6 +48,32 @@ object CostCalculator {
         if (!amount.isFinite()) return null
         return amount / hourlyNetRate
     }
+
+    /**
+     * Equivalencia "tangible" de [hours] de trabajo, usando [weeklyHours] como
+     * jornada semanal. Una jornada laboral son weeklyHours / 5 horas.
+     *
+     * Devuelve null si algún valor no es finito o es <= 0.
+     */
+    fun tangibleWorkTime(hours: Double, weeklyHours: Double): WorkTimeEquivalent? {
+        if (!hours.isFinite() || hours <= 0.0) return null
+        if (!weeklyHours.isFinite() || weeklyHours <= 0.0) return null
+        val days = hours / (weeklyHours / 5.0)
+        if (days < 0.5) return WorkTimeEquivalent(0.0, WorkTimeUnit.LESS_THAN_DAY)
+        if (days < 5.0) {
+            if (days >= 2.5 && days < 3.5) {
+                return WorkTimeEquivalent(3.0, WorkTimeUnit.LONG_WEEKEND)
+            }
+            return WorkTimeEquivalent(roundToTenth(days), WorkTimeUnit.WORKDAYS)
+        }
+        val weeks = days / 5.0
+        if (weeks < 4.0) return WorkTimeEquivalent(roundToTenth(weeks), WorkTimeUnit.WEEKS)
+        val months = hours / (weeklyHours * WEEKS_PER_YEAR / 12.0)
+        if (months < 12.0) return WorkTimeEquivalent(roundToTenth(months), WorkTimeUnit.MONTHS)
+        return WorkTimeEquivalent(roundToTenth(months / 12.0), WorkTimeUnit.YEARS)
+    }
+
+    private fun roundToTenth(value: Double): Double = kotlin.math.round(value * 10.0) / 10.0
 
     /**
      * Valor futuro de un pago único: amount * (1 + r)^years.

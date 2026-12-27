@@ -63,6 +63,7 @@ import com.costevital.app.ui.util.formatMoney
 import com.costevital.app.ui.util.formatPercent
 import com.costevital.app.ui.util.parseDecimalInput
 import com.costevital.app.ui.util.sanitizeDecimalInput
+import com.costevital.app.ui.util.workTimeEquivalentText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -246,6 +247,14 @@ fun CalculatorScreen(
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                        val equivalent = workTimeEquivalentText(hours, settings.weeklyHours)
+                        if (equivalent != null) {
+                            Text(
+                                text = equivalent,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         Text(
                             text = stringResource(
                                 R.string.calculator_hours_caption,
