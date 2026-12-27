@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -25,12 +26,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.costevital.app.R
 import com.costevital.app.ui.calculator.CalculatorScreen
+import com.costevital.app.ui.history.HistoryScreen
 import com.costevital.app.ui.paused.PausedScreen
 import com.costevital.app.ui.settings.SettingsScreen
 
 private object Routes {
     const val CALCULATOR = "calculator"
     const val PAUSED = "paused"
+    const val HISTORY = "history"
     const val SETTINGS = "settings"
 }
 
@@ -43,10 +46,11 @@ private data class BottomItem(
 private val bottomItems = listOf(
     BottomItem(Routes.CALCULATOR, R.string.nav_calculator, Icons.Filled.Home),
     BottomItem(Routes.PAUSED, R.string.nav_paused, Icons.Filled.DateRange),
+    BottomItem(Routes.HISTORY, R.string.nav_history, Icons.AutoMirrored.Filled.List),
     BottomItem(Routes.SETTINGS, R.string.nav_settings, Icons.Filled.Settings),
 )
 
-/** Raíz de la UI: barra inferior con Calculadora, En pausa y Ajustes. */
+/** Raíz de la UI: barra inferior con Calculadora, En pausa, Historial y Ajustes. */
 @Composable
 fun CosteVitalRoot(viewModel: CosteVitalViewModel) {
     val navController = rememberNavController()
@@ -89,6 +93,9 @@ fun CosteVitalRoot(viewModel: CosteVitalViewModel) {
             }
             composable(Routes.PAUSED) {
                 PausedScreen(viewModel = viewModel)
+            }
+            composable(Routes.HISTORY) {
+                HistoryScreen(viewModel = viewModel)
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(viewModel = viewModel)

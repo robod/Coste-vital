@@ -28,6 +28,9 @@ class CosteVitalRepository(
 
     val totalSaved: Flow<Double> = savedEventDao.observeTotalSaved()
 
+    /** Ahorros registrados, del más reciente al más antiguo. */
+    val savedEvents: Flow<List<SavedEvent>> = savedEventDao.observeAll()
+
     /**
      * Guarda una pausa de 30 días si el plan lo permite.
      * Devuelve el id del [PausedItem] creado, o null si se alcanzó el límite gratis

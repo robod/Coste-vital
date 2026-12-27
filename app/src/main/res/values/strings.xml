@@ -3,13 +3,14 @@
     <string name="app_name">CosteVital</string>
 
     <!-- Navegación inferior -->
-    <string name="nav_calculator">Calculadora</string>
-    <string name="nav_paused">En pausa</string>
+    <string name="nav_calculator">Coste</string>
+    <string name="nav_paused">Ahorro</string>
+    <string name="nav_history">Historial</string>
     <string name="nav_settings">Ajustes</string>
 
 
     <!-- Calculadora -->
-    <string name="calculator_title">Calculadora</string>
+    <string name="calculator_title">Coste</string>
     <string name="calculator_amount_label">Importe</string>
     <string name="calculator_amount_placeholder">0,00</string>
     <string name="calculator_mode_label">Periodicidad</string>
@@ -67,7 +68,7 @@
     <string name="notification_test_text">Las notificaciones de CosteVital funcionan.</string>
 
     <!-- En pausa -->
-    <string name="paused_title">En pausa</string>
+    <string name="paused_title">Ahorro</string>
     <string name="paused_saved_total_title">Ahorro evitado total</string>
     <string name="paused_waiting_title">Artículos en espera</string>
     <string name="paused_waiting_empty">No hay compras en pausa. Pausa una compra desde la Calculadora.</string>
@@ -87,6 +88,14 @@
     <string name="paused_subscription_per_year">%1$s / año</string>
     <string name="paused_subscription_annual">Al año: %1$s</string>
     <string name="paused_subscription_limits_free">Plan gratis: máximo %1$d suscripciones activas.</string>
+
+    <!-- Historial -->
+    <string name="history_title">Historial</string>
+    <string name="history_total_label">Total ahorrado</string>
+    <string name="history_this_year">Este año: %1$s</string>
+    <string name="history_this_month">Este mes: %1$s</string>
+    <string name="history_section_title">Ahorros registrados</string>
+    <string name="history_empty">Aún no has ahorrado nada. Marca una compra en pausa como Ahorrado y aparecerá aquí.</string>
 
     <!-- Paywall -->
     <string name="paywall_title">CosteVital Pro</string>

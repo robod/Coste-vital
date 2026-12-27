@@ -12,6 +12,7 @@ import com.costevital.app.data.CosteVitalRepository
 import com.costevital.app.data.local.BillingCycle
 import com.costevital.app.data.local.PausedItem
 import com.costevital.app.data.local.PurchaseMode
+import com.costevital.app.data.local.SavedEvent
 import com.costevital.app.data.local.SubscriptionItem
 import com.costevital.app.domain.UserSettings
 import com.costevital.app.notifications.PauseReminderScheduler
@@ -42,6 +43,9 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
 
     val totalSaved: StateFlow<Double> = repository.totalSaved
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0.0)
+
+    val savedEvents: StateFlow<List<SavedEvent>> = repository.savedEvents
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val isPro: StateFlow<Boolean> = billing.isPro
 
