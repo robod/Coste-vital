@@ -1,0 +1,297 @@
+package com.costevital.app.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CostCalculatorTest {
+
+    // ---------------------------------------------------------------------
+    // workHours
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun workHours_withValidRate_returnsAmountDividedByRate() {
+        assertEquals(76.0, CostCalculator.workHours(950.0, 12.5)!!, DELTA)
+    }
+
+    @Test
+    fun workHours_withZeroAmount_returnsZero() {
+        assertEquals(0.0, CostCalculator.workHours(0.0, 15.0)!!, DELTA)
+    }
+
+    @Test
+    fun workHours_withVerySmallRate_returnsLargeNumberOfHours() {
+        assertEquals(100.0, CostCalculator.workHours(1.0, 0.01)!!, DELTA)
+    }
+
+    @Test
+    fun workHours_withZeroRate_returnsNull() {
+        assertNull(CostCalculator.workHours(100.0, 0.0))
+    }
+
+    @Test
+    fun workHours_withNegativeRate_returnsNull() {
+        assertNull(CostCalculator.workHours(100.0, -10.0))
+    }
+
+    @Test
+    fun workHours_withNegativeZeroRate_returnsNull() {
+        assertNull(CostCalculator.workHours(100.0, -0.0))
+    }
+
+    @Test
+    fun workHours_withNaNRate_returnsNull() {
+        assertNull(CostCalculator.workHours(100.0, Double.NaN))
+    }
+
+    @Test
+    fun workHours_withInfiniteRate_returnsNull() {
+        assertNull(CostCalculator.workHours(100.0, Double.POSITIVE_INFINITY))
+        assertNull(CostCalculator.workHours(100.0, Double.NEGATIVE_INFINITY))
+    }
+
+    @Test
+    fun workHours_withNonFiniteAmount_returnsNull() {
+        assertNull(CostCalculator.workHours(Double.NaN, 10.0))
+        assertNull(CostCalculator.workHours(Double.POSITIVE_INFINITY, 10.0))
+    }
+
+    // ---------------------------------------------------------------------
+    // futureValueOneTime
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun futureValueOneTime_atHorizons_3_5_10_20Years() {
+        assertEquals(1225.043, CostCalculator.futureValueOneTime(1000.0, 0.07, 3.0), DELTA)
+        assertEquals(1402.5517307, CostCalculator.futureValueOneTime(1000.0, 0.07, 5.0), DELTA)
+        assertEquals(1967.1513572896, CostCalculator.futureValueOneTime(1000.0, 0.07, 10.0), DELTA)
+        assertEquals(3869.6844624862, CostCalculator.futureValueOneTime(1000.0, 0.07, 20.0), DELTA)
+    }
+
+    @Test
+    fun futureValueOneTime_withZeroRate_returnsPrincipal() {
+        assertEquals(1000.0, CostCalculator.futureValueOneTime(1000.0, 0.0, 10.0), DELTA)
+        assertEquals(1000.0, CostCalculator.futureValueOneTime(1000.0, 0.0, 3.0), DELTA)
+    }
+
+    @Test
+    fun futureValueOneTime_withZeroYears_returnsAmount() {
+        assertEquals(750.0, CostCalculator.futureValueOneTime(750.0, 0.07, 0.0), DELTA)
+    }
+
+    @Test
+    fun futureValueOneTime_withNegativeRate_losesValue() {
+        assertEquals(598.7369392384, CostCalculator.futureValueOneTime(1000.0, -0.05, 10.0), DELTA)
+        assertTrue(CostCalculator.futureValueOneTime(1000.0, -0.05, 10.0) < 1000.0)
+    }
+
+    @Test
+    fun futureValueOneTime_withTotalLossRate_returnsZero() {
+        assertEquals(0.0, CostCalculator.futureValueOneTime(1000.0, -1.0, 10.0), DELTA)
+        assertEquals(0.0, CostCalculator.futureValueOneTime(1000.0, -1.5, 10.0), DELTA)
+    }
+
+    @Test
+    fun futureValueOneTime_withZeroAmount_returnsZero() {
+        assertEquals(0.0, CostCalculator.futureValueOneTime(0.0, 0.07, 10.0), DELTA)
+    }
+
+    @Test
+    fun futureValueOneTime_isMonotonicInYearsAndRate() {
+        val short = CostCalculator.futureValueOneTime(1000.0, 0.07, 5.0)
+        val long = CostCalculator.futureValueOneTime(1000.0, 0.07, 10.0)
+        val lowRate = CostCalculator.futureValueOneTime(1000.0, 0.02, 10.0)
+        val highRate = CostCalculator.futureValueOneTime(1000.0, 0.10, 10.0)
+        assertTrue(long > short)
+        assertTrue(highRate > CostCalculator.futureValueOneTime(1000.0, 0.07, 10.0))
+        assertTrue(CostCalculator.futureValueOneTime(1000.0, 0.07, 10.0) > lowRate)
+    }
+
+    @Test
+    fun futureValueOneTime_withInvalidArguments_throws() {
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueOneTime(1000.0, 0.07, -1.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueOneTime(-1000.0, 0.07, 10.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueOneTime(Double.NaN, 0.07, 10.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueOneTime(1000.0, Double.NaN, 10.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueOneTime(1000.0, 0.07, Double.POSITIVE_INFINITY)
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // futureValueOneTimeReal
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun futureValueOneTimeReal_adjustsByInflation() {
+        assertEquals(
+            1536.7354962672,
+            CostCalculator.futureValueOneTimeReal(1000.0, 0.07, 0.025, 10.0),
+            DELTA,
+        )
+        assertEquals(
+            1239.6513607733,
+            CostCalculator.futureValueOneTimeReal(1000.0, 0.07, 0.025, 5.0),
+            DELTA,
+        )
+    }
+
+    @Test
+    fun futureValueOneTimeReal_withZeroInflation_equalsNominalValue() {
+        val real = CostCalculator.futureValueOneTimeReal(1000.0, 0.07, 0.0, 10.0)
+        val nominal = CostCalculator.futureValueOneTime(1000.0, 0.07, 10.0)
+        assertEquals(nominal, real, DELTA)
+        assertEquals(1967.1513572896, real, DELTA)
+    }
+
+    @Test
+    fun futureValueOneTimeReal_withInflationEqualReturn_keepsValue() {
+        assertEquals(1000.0, CostCalculator.futureValueOneTimeReal(1000.0, 0.03, 0.03, 10.0), DELTA)
+    }
+
+    @Test
+    fun futureValueOneTimeReal_withInflationHigherThanReturn_losesValue() {
+        val real = CostCalculator.futureValueOneTimeReal(1000.0, 0.02, 0.05, 10.0)
+        assertTrue(real < 1000.0)
+        assertTrue(real > 0.0)
+    }
+
+    @Test
+    fun futureValueOneTimeReal_withNegativeInflation_gainsMorePurchasingPower() {
+        assertEquals(
+            1491.9042828487,
+            CostCalculator.futureValueOneTimeReal(1000.0, 0.02, -0.02, 10.0),
+            DELTA,
+        )
+        assertTrue(
+            CostCalculator.futureValueOneTimeReal(1000.0, 0.02, -0.02, 10.0) >
+                CostCalculator.futureValueOneTimeReal(1000.0, 0.02, 0.02, 10.0),
+        )
+    }
+
+    @Test
+    fun futureValueOneTimeReal_withZeroYears_returnsAmount() {
+        assertEquals(1000.0, CostCalculator.futureValueOneTimeReal(1000.0, 0.07, 0.025, 0.0), DELTA)
+    }
+
+    @Test
+    fun futureValueOneTimeReal_withTotalLossOrNegativeInflationOver100Percent_returnsZero() {
+        assertEquals(0.0, CostCalculator.futureValueOneTimeReal(1000.0, -1.0, 0.025, 10.0), DELTA)
+        assertEquals(0.0, CostCalculator.futureValueOneTimeReal(1000.0, 0.07, -1.0, 10.0), DELTA)
+        assertEquals(0.0, CostCalculator.futureValueOneTimeReal(1000.0, 0.07, -1.5, 10.0), DELTA)
+    }
+
+    @Test
+    fun futureValueOneTimeReal_withInvalidArguments_throws() {
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueOneTimeReal(1000.0, 0.07, 0.025, -1.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueOneTimeReal(-1.0, 0.07, 0.025, 10.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueOneTimeReal(1000.0, 0.07, Double.NaN, 10.0)
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // futureValueMonthly
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun futureValueMonthly_withPositiveReturn_compoundsMonthly() {
+        assertEquals(
+            8654.2403716769,
+            CostCalculator.futureValueMonthly(50.0, 0.07, 10.0),
+            DELTA,
+        )
+        assertEquals(
+            608.8183539940,
+            CostCalculator.futureValueMonthly(100.0, 0.07, 0.5),
+            DELTA,
+        )
+        assertEquals(
+            6304.7355918493,
+            CostCalculator.futureValueMonthly(100.0, 0.02, 5.0),
+            DELTA,
+        )
+    }
+
+    @Test
+    fun futureValueMonthly_withZeroRate_returnsSumOfContributions() {
+        assertEquals(6000.0, CostCalculator.futureValueMonthly(50.0, 0.0, 10.0), DELTA)
+        assertEquals(1200.0, CostCalculator.futureValueMonthly(100.0, 0.0, 1.0), DELTA)
+    }
+
+    @Test
+    fun futureValueMonthly_withNegativeRate_isLowerThanContributions() {
+        val result = CostCalculator.futureValueMonthly(200.0, -0.05, 5.0)
+        assertEquals(10637.0815873868, result, DELTA)
+        assertTrue(result < 200.0 * 12.0 * 5.0)
+    }
+
+    @Test
+    fun futureValueMonthly_withZeroYears_returnsZero() {
+        assertEquals(0.0, CostCalculator.futureValueMonthly(50.0, 0.07, 0.0), DELTA)
+    }
+
+    @Test
+    fun futureValueMonthly_withZeroAmount_returnsZero() {
+        assertEquals(0.0, CostCalculator.futureValueMonthly(0.0, 0.07, 10.0), DELTA)
+    }
+
+    @Test
+    fun futureValueMonthly_withExtremeNegativeRate_returnsZero() {
+        assertEquals(0.0, CostCalculator.futureValueMonthly(50.0, -12.0, 10.0), DELTA)
+        assertEquals(0.0, CostCalculator.futureValueMonthly(50.0, -13.0, 10.0), DELTA)
+    }
+
+    @Test
+    fun futureValueMonthly_isMonotonicInYearsAndRate() {
+        val fiveYears = CostCalculator.futureValueMonthly(100.0, 0.07, 5.0)
+        val tenYears = CostCalculator.futureValueMonthly(100.0, 0.07, 10.0)
+        val higherRate = CostCalculator.futureValueMonthly(100.0, 0.10, 5.0)
+        assertTrue(tenYears > fiveYears)
+        assertTrue(higherRate > fiveYears)
+    }
+
+    @Test
+    fun futureValueMonthly_withInvalidArguments_throws() {
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueMonthly(50.0, 0.07, -1.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueMonthly(-50.0, 0.07, 10.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueMonthly(50.0, Double.NaN, 10.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CostCalculator.futureValueMonthly(Double.NaN, 0.07, 10.0)
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Constantes
+    // ---------------------------------------------------------------------
+
+    @Test
+    fun horizonYears_containsExpectedHorizons() {
+        assertEquals(listOf(3, 5, 10, 20), CostCalculator.HORIZON_YEARS)
+    }
+
+    private companion object {
+        const val DELTA = 1e-6
+    }
+}
