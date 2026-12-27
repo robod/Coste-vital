@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.costevital.app.MainActivity
 import com.costevital.app.R
+import com.costevital.app.data.local.CoolingDuration
 import com.costevital.app.data.local.PausedItem
 
 /** Crea el canal de recordatorios y muestra las notificaciones locales de pausa. */
@@ -36,16 +37,17 @@ object NotificationHelper {
         }
     }
 
-    /** Recuerda al usuario que su pausa de 30 días ha terminado. */
+    /** Recuerda al usuario que su enfriamiento ha terminado. */
     fun showPausedItemReminder(context: Context, item: PausedItem) {
         ensureChannel(context)
+        val text = context.getString(reminderTextRes(item.coolingDuration))
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.notification_paused_title, item.title))
-            .setContentText(context.getString(R.string.notification_paused_text))
+            .setContentText(text)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText(context.getString(R.string.notification_paused_text)),
+                    .bigText(text),
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(openAppIntent(context, item.id.toInt()))
@@ -91,6 +93,12 @@ object NotificationHelper {
         }
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         NotificationManagerCompat.from(context).notify(notificationId, notification)
+    }
+
+    private fun reminderTextRes(duration: CoolingDuration): Int = when (duration) {
+        CoolingDuration.COOLING_48H -> R.string.notification_paused_text_48h
+        CoolingDuration.COOLING_7D -> R.string.notification_paused_text_7d
+        CoolingDuration.COOLING_30D -> R.string.notification_paused_text_30d
     }
 
     private const val TEST_NOTIFICATION_ID = 1002

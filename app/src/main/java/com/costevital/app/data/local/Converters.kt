@@ -22,4 +22,13 @@ class Converters {
 
     @TypeConverter
     fun toBillingCycle(value: String): BillingCycle = BillingCycle.valueOf(value)
+
+    @TypeConverter
+    fun fromCoolingDuration(value: CoolingDuration): String = value.name
+
+    /** Los valores desconocidos (o nulos) de registros antiguos valen 30 días. */
+    @TypeConverter
+    fun toCoolingDuration(value: String?): CoolingDuration = runCatching {
+        CoolingDuration.valueOf(value.orEmpty())
+    }.getOrDefault(CoolingDuration.COOLING_30D)
 }

@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.costevital.app.R
 import com.costevital.app.billing.FakeBillingManager
 import com.costevital.app.data.local.BillingCycle
+import com.costevital.app.data.local.CoolingDuration
 import com.costevital.app.data.local.PausedItem
 import com.costevital.app.data.local.PurchaseMode
 import com.costevital.app.data.local.SubscriptionItem
@@ -217,6 +218,11 @@ private fun PausedItemCard(
             .toInt()
             .coerceAtLeast(0)
     }
+    val coolingLabelRes = when (item.coolingDuration) {
+        CoolingDuration.COOLING_48H -> R.string.calculator_pause_chip_48h
+        CoolingDuration.COOLING_7D -> R.string.calculator_pause_chip_7d
+        CoolingDuration.COOLING_30D -> R.string.calculator_pause_chip_30d
+    }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -243,6 +249,11 @@ private fun PausedItemCard(
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
+            Text(
+                text = stringResource(R.string.paused_cooling_duration, stringResource(coolingLabelRes)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 text = if (days <= 0) {
                     stringResource(R.string.paused_due_now)

@@ -58,12 +58,23 @@
     <string name="calculator_advanced_years_suffix">años</string>
     <string name="calculator_advanced_amortization_result">Si destinas esta compra a amortizar, ahorras %1$s en intereses.</string>
     <string name="calculator_advanced_amortization_hint">Rellena los datos de la hipoteca para ver el ahorro aproximado de intereses.</string>
-    <string name="calculator_pause_section">Pausar la compra</string>
+    <string name="calculator_pause_section">Enfriar la compra</string>
     <string name="calculator_pause_title_label">Nombre de la compra (opcional)</string>
     <string name="calculator_pause_title_placeholder">Ej.: Zapatillas nuevas</string>
-    <string name="calculator_pause_button">Pausar 30 días</string>
-    <string name="calculator_pause_saved">Pausa guardada. Te recordaremos en 30 días.</string>
-    <string name="calculator_pause_limits_free">Plan gratis: máximo %1$d pausas activas.</string>
+    <string name="calculator_pause_duration_label">Duración del enfriamiento</string>
+    <string name="calculator_pause_chip_48h">48 h</string>
+    <string name="calculator_pause_chip_7d">7 días</string>
+    <string name="calculator_pause_chip_30d">30 días</string>
+    <string name="calculator_pause_button_48h">Enfriar 48 h</string>
+    <string name="calculator_pause_button_7d">Enfriar 7 días</string>
+    <string name="calculator_pause_button_30d">Enfriar 30 días</string>
+    <string name="calculator_pause_saved_48h">Enfriando. Te recordaremos en 48 h.</string>
+    <string name="calculator_pause_saved_7d">Enfriando. Te recordaremos en 7 días.</string>
+    <string name="calculator_pause_saved_30d">Enfriando. Te recordaremos en 30 días.</string>
+    <string name="calculator_pause_microcopy_48h">Si el deseo sigue vivo a las 48 h, te avisamos. Si no, suma al ahorro.</string>
+    <string name="calculator_pause_microcopy_7d">Si el deseo sigue vivo en 7 días, te avisamos. Si no, suma al ahorro.</string>
+    <string name="calculator_pause_microcopy_30d">Si el deseo sigue vivo el día 30, te avisamos. Si no, suma al ahorro.</string>
+    <string name="calculator_pause_limits_free">Plan gratis: máximo %1$d compras enfriando.</string>
     <string name="calculator_subscription_section">Añadir suscripción</string>
     <string name="calculator_subscription_name_label">Nombre de la suscripción (opcional)</string>
     <string name="calculator_subscription_name_placeholder">Ej.: Streaming</string>
@@ -83,19 +94,22 @@
     <string name="share_card_footer">Hecho con CosteVital</string>
 
     <!-- Notificaciones -->
-    <string name="notification_channel_name">Recordatorios de pausa</string>
-    <string name="notification_channel_description">Avisos cuando termina una pausa de 30 días.</string>
-    <string name="notification_paused_title">Pausa terminada: %1$s</string>
-    <string name="notification_paused_text">Han pasado 30 días. Decide si lo compras o lo ahorras.</string>
+    <string name="notification_channel_name">Recordatorios de enfriamiento</string>
+    <string name="notification_channel_description">Avisos cuando termina un enfriamiento.</string>
+    <string name="notification_paused_title">Enfriamiento terminado: %1$s</string>
+    <string name="notification_paused_text_48h">Ya pasaron 48 h. Si el deseo sigue vivo, cómprala; si no, suma al ahorro.</string>
+    <string name="notification_paused_text_7d">Ya pasaron 7 días. Si el deseo sigue vivo, cómprala; si no, suma al ahorro.</string>
+    <string name="notification_paused_text_30d">Ya pasaron ~30 días. Si el deseo sigue vivo, cómprala; si no, suma al ahorro.</string>
     <string name="notification_test_title">Prueba de recordatorio</string>
     <string name="notification_test_text">Las notificaciones de CosteVital funcionan.</string>
 
     <!-- En pausa -->
     <string name="paused_title">Ahorro</string>
     <string name="paused_saved_total_title">Ahorro evitado total</string>
-    <string name="paused_waiting_title">Artículos en espera</string>
-    <string name="paused_waiting_empty">No hay compras en pausa. Pausa una compra desde la Calculadora.</string>
+    <string name="paused_waiting_title">Compras enfriando</string>
+    <string name="paused_waiting_empty">No hay compras enfriando. Enfría una compra desde la Calculadora.</string>
     <string name="paused_due_now">Listo para decidir</string>
+    <string name="paused_cooling_duration">Enfriamiento de %1$s</string>
     <string name="paused_action_bought">Comprado</string>
     <string name="paused_action_saved">Ahorrado</string>
     <string name="paused_saved_message">Ahorro registrado.</string>
@@ -122,7 +136,7 @@
 
     <!-- Paywall -->
     <string name="paywall_title">CosteVital Pro</string>
-    <string name="paywall_reason_paused">Has alcanzado el límite de %1$d pausas activas del plan gratis.</string>
+    <string name="paywall_reason_paused">Has alcanzado el límite de %1$d compras enfriando del plan gratis.</string>
     <string name="paywall_reason_subscriptions">Has alcanzado el límite de %1$d suscripciones activas del plan gratis.</string>
     <string name="paywall_reason_advanced">Los escenarios avanzados de inflación y amortización son de Pro.</string>
     <string name="paywall_message">Pago único: pagas una vez y es tuyo para siempre. Sin suscripciones ni anuncios. Incluye pausas y suscripciones ilimitadas y escenarios avanzados.</string>
@@ -155,7 +169,7 @@
     <string name="settings_restore_none">No se encontraron compras.</string>
     <string name="settings_restore_error">No se pudo conectar con Google Play.</string>
     <string name="settings_pro_title">Modo Pro (prueba)</string>
-    <string name="settings_pro_free">Gratis: 3 pausas activas y 3 suscripciones activas.</string>
+    <string name="settings_pro_free">Gratis: 3 compras enfriando y 3 suscripciones activas.</string>
     <string name="settings_pro_active">Pro activo: sin límites.</string>
 
     <!-- Widget de pantalla de inicio -->

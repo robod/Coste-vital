@@ -10,6 +10,7 @@ import com.costevital.app.AppContainer
 import com.costevital.app.billing.FakeBillingManager
 import com.costevital.app.data.CosteVitalRepository
 import com.costevital.app.data.local.BillingCycle
+import com.costevital.app.data.local.CoolingDuration
 import com.costevital.app.data.local.PausedItem
 import com.costevital.app.data.local.PurchaseMode
 import com.costevital.app.data.local.SavedEvent
@@ -56,13 +57,14 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
     val priceText: StateFlow<String?> = billing.priceText
 
     /**
-     * Guarda una pausa de 30 días y programa su recordatorio local.
+     * Guarda una pausa con la duración elegida y programa su recordatorio local.
      * [onResult] recibe false si se alcanzó el límite gratis.
      */
     fun pausePurchase(
         title: String,
         amount: Double,
         mode: PurchaseMode,
+        coolingDuration: CoolingDuration = CoolingDuration.COOLING_30D,
         onResult: (Boolean) -> Unit,
     ) {
         if (amount <= 0.0) {
@@ -71,12 +73,12 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
         }
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            val id = repository.addPausedItem(title, amount, mode, now)
+            val id = repository.addPausedItem(title, amount, mode, now, coolingDuration)
             if (id != null) {
                 PauseReminderScheduler.schedule(
                     context = appContext,
                     itemId = id,
-                    remindAtEpochMs = now + CosteVitalRepository.PAUSE_DURATION_MS,
+                    remindAtEpochMs = now + CosteVitalRepository.durationMs(coolingDuration),
                 )
                 onResult(true)
             } else {

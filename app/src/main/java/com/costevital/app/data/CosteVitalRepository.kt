@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.costevital.app.billing.BillingManager
 import com.costevital.app.data.local.BillingCycle
 import com.costevital.app.data.local.CosteVitalDatabase
+import com.costevital.app.data.local.CoolingDuration
 import com.costevital.app.data.local.PausedItem
 import com.costevital.app.data.local.PausedStatus
 import com.costevital.app.data.local.PurchaseMode
@@ -41,6 +42,7 @@ class CosteVitalRepository(
         amount: Double,
         mode: PurchaseMode,
         nowMs: Long,
+        coolingDuration: CoolingDuration = CoolingDuration.COOLING_30D,
     ): Long? = database.withTransaction {
         val activeCount = pausedDao.countByStatus(PausedStatus.WAITING)
         if (!billing.canAddPausedItem(activeCount)) {
@@ -52,8 +54,9 @@ class CosteVitalRepository(
                     amount = amount,
                     mode = mode,
                     createdAtEpochMs = nowMs,
-                    remindAtEpochMs = nowMs + PAUSE_DURATION_MS,
+                    remindAtEpochMs = nowMs + durationMs(coolingDuration),
                     status = PausedStatus.WAITING,
+                    coolingDuration = coolingDuration,
                 ),
             )
         }
@@ -131,5 +134,12 @@ class CosteVitalRepository(
     companion object {
         /** 30 días en milisegundos. */
         const val PAUSE_DURATION_MS = 30L * 24L * 60L * 60L * 1000L
+
+        /** Milisegundos de enfriamiento para cada duración. */
+        fun durationMs(duration: CoolingDuration): Long = when (duration) {
+            CoolingDuration.COOLING_48H -> 48L * 60L * 60L * 1000L
+            CoolingDuration.COOLING_7D -> 7L * 24L * 60L * 60L * 1000L
+            CoolingDuration.COOLING_30D -> PAUSE_DURATION_MS
+        }
     }
 }

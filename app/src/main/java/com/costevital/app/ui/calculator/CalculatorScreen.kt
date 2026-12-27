@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.costevital.app.R
 import com.costevital.app.billing.FakeBillingManager
 import com.costevital.app.data.local.BillingCycle
+import com.costevital.app.data.local.CoolingDuration
 import com.costevital.app.data.local.PurchaseMode
 import com.costevital.app.domain.CostCalculator
 import com.costevital.app.domain.UserSettings
@@ -77,6 +78,36 @@ private enum class ModeOption(val mode: PurchaseMode, @StringRes val labelRes: I
     YEARLY(PurchaseMode.YEARLY, R.string.calculator_mode_yearly),
 }
 
+private enum class CoolingOption(
+    val duration: CoolingDuration,
+    @StringRes val chipRes: Int,
+    @StringRes val buttonRes: Int,
+    @StringRes val microcopyRes: Int,
+    @StringRes val savedRes: Int,
+) {
+    H48(
+        CoolingDuration.COOLING_48H,
+        R.string.calculator_pause_chip_48h,
+        R.string.calculator_pause_button_48h,
+        R.string.calculator_pause_microcopy_48h,
+        R.string.calculator_pause_saved_48h,
+    ),
+    D7(
+        CoolingDuration.COOLING_7D,
+        R.string.calculator_pause_chip_7d,
+        R.string.calculator_pause_button_7d,
+        R.string.calculator_pause_microcopy_7d,
+        R.string.calculator_pause_saved_7d,
+    ),
+    D30(
+        CoolingDuration.COOLING_30D,
+        R.string.calculator_pause_chip_30d,
+        R.string.calculator_pause_button_30d,
+        R.string.calculator_pause_microcopy_30d,
+        R.string.calculator_pause_saved_30d,
+    ),
+}
+
 private data class Projection(
     val hours: Double?,
     val futureValue: Double,
@@ -99,6 +130,8 @@ fun CalculatorScreen(
 
     var amountText by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf(PurchaseMode.ONE_TIME) }
+    var coolingDurationName by rememberSaveable { mutableStateOf(CoolingOption.D30.name) }
+    val coolingOption = CoolingOption.valueOf(coolingDurationName)
     var titleText by rememberSaveable { mutableStateOf("") }
     var paywallReason by rememberSaveable { mutableStateOf<PaywallReason?>(null) }
     var pendingPermissionPause by remember { mutableStateOf(false) }
@@ -118,7 +151,7 @@ fun CalculatorScreen(
             PurchaseMode.YEARLY -> R.string.calculator_mode_yearly
         },
     )
-    val pauseSavedMessage = stringResource(R.string.calculator_pause_saved)
+    val pauseSavedMessage = stringResource(coolingOption.savedRes)
     val proMessage = stringResource(R.string.paywall_unlocked)
     val shareChooserTitle = stringResource(R.string.share_card_chooser_title)
     val shareErrorMessage = stringResource(R.string.share_card_error)
@@ -166,7 +199,7 @@ fun CalculatorScreen(
 
     fun startPause() {
         val title = titleText.trim().ifBlank { defaultTitle }
-        viewModel.pausePurchase(title, amount, mode) { saved ->
+        viewModel.pausePurchase(title, amount, mode, coolingOption.duration) { saved ->
             if (saved) {
                 titleText = ""
                 scope.launch { snackbarHostState.showSnackbar(pauseSavedMessage) }
@@ -176,7 +209,7 @@ fun CalculatorScreen(
         }
     }
 
-    // Permiso de notificaciones (Android 13+): se pide la primera vez que se pulsa "Pausar 30 días".
+    // Permiso de notificaciones (Android 13+): se pide la primera vez que se pulsa "Enfriar".
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) {
@@ -215,6 +248,118 @@ fun CalculatorScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            if (mode == PurchaseMode.ONE_TIME) {
+                // Pausar la compra 30 días
+                Text(
+                    text = stringResource(R.string.calculator_pause_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                OutlinedTextField(
+                    value = titleText,
+                    onValueChange = { titleText = it.take(60) },
+                    label = { Text(text = stringResource(R.string.calculator_pause_title_label)) },
+                    placeholder = { Text(text = stringResource(R.string.calculator_pause_title_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.calculator_pause_duration_label),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CoolingOption.entries.forEach { option ->
+                        FilterChip(
+                            selected = coolingOption == option,
+                            onClick = { coolingDurationName = option.name },
+                            label = { Text(text = stringResource(option.chipRes)) },
+                        )
+                    }
+                }
+                Button(
+                    onClick = {
+                        val needsNotificationPermission =
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                !notificationsAsked &&
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                ) != PackageManager.PERMISSION_GRANTED
+                        if (needsNotificationPermission) {
+                            pendingPermissionPause = true
+                            viewModel.markNotificationsAsked()
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            startPause()
+                        }
+                    },
+                    enabled = amount > 0.0,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(coolingOption.buttonRes))
+                }
+                Text(
+                    text = stringResource(coolingOption.microcopyRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = freeLimitMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                // Suscripción: se añade desde la Calculadora con el importe y la periodicidad elegidos.
+                Text(
+                    text = stringResource(R.string.calculator_subscription_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                OutlinedTextField(
+                    value = titleText,
+                    onValueChange = { titleText = it.take(60) },
+                    label = {
+                        Text(text = stringResource(R.string.calculator_subscription_name_label))
+                    },
+                    placeholder = {
+                        Text(text = stringResource(R.string.calculator_subscription_name_placeholder))
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        if (!viewModel.canAddSubscription(activeSubscriptionCount)) {
+                            paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
+                            return@Button
+                        }
+                        val name = titleText.trim().ifBlank { defaultSubscriptionName }
+                        val cycle = if (mode == PurchaseMode.MONTHLY) {
+                            BillingCycle.MONTHLY
+                        } else {
+                            BillingCycle.YEARLY
+                        }
+                        viewModel.addSubscription(name, amount, cycle) { added ->
+                            if (added) {
+                                titleText = ""
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(subscriptionAddedMessage)
+                                }
+                            } else {
+                                paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
+                            }
+                        }
+                    },
+                    enabled = amount > 0.0,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.calculator_subscription_button))
+                }
+                Text(
+                    text = subscriptionLimitMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             Text(
                 text = stringResource(R.string.calculator_mode_label),
@@ -472,99 +617,7 @@ fun CalculatorScreen(
                 Text(text = stringResource(R.string.share_card_button))
             }
 
-            if (mode == PurchaseMode.ONE_TIME) {
-                // Pausar la compra 30 días
-                Text(
-                    text = stringResource(R.string.calculator_pause_section),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                OutlinedTextField(
-                    value = titleText,
-                    onValueChange = { titleText = it.take(60) },
-                    label = { Text(text = stringResource(R.string.calculator_pause_title_label)) },
-                    placeholder = { Text(text = stringResource(R.string.calculator_pause_title_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    onClick = {
-                        val needsNotificationPermission =
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                !notificationsAsked &&
-                                ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.POST_NOTIFICATIONS,
-                                ) != PackageManager.PERMISSION_GRANTED
-                        if (needsNotificationPermission) {
-                            pendingPermissionPause = true
-                            viewModel.markNotificationsAsked()
-                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            startPause()
-                        }
-                    },
-                    enabled = amount > 0.0,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.calculator_pause_button))
-                }
-                Text(
-                    text = freeLimitMessage,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                // Suscripción: se añade desde la Calculadora con el importe y la periodicidad elegidos.
-                Text(
-                    text = stringResource(R.string.calculator_subscription_section),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                OutlinedTextField(
-                    value = titleText,
-                    onValueChange = { titleText = it.take(60) },
-                    label = {
-                        Text(text = stringResource(R.string.calculator_subscription_name_label))
-                    },
-                    placeholder = {
-                        Text(text = stringResource(R.string.calculator_subscription_name_placeholder))
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    onClick = {
-                        if (!viewModel.canAddSubscription(activeSubscriptionCount)) {
-                            paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
-                            return@Button
-                        }
-                        val name = titleText.trim().ifBlank { defaultSubscriptionName }
-                        val cycle = if (mode == PurchaseMode.MONTHLY) {
-                            BillingCycle.MONTHLY
-                        } else {
-                            BillingCycle.YEARLY
-                        }
-                        viewModel.addSubscription(name, amount, cycle) { added ->
-                            if (added) {
-                                titleText = ""
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(subscriptionAddedMessage)
-                                }
-                            } else {
-                                paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
-                            }
-                        }
-                    },
-                    enabled = amount > 0.0,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.calculator_subscription_button))
-                }
-                Text(
-                    text = subscriptionLimitMessage,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+
         }
     }
 }
