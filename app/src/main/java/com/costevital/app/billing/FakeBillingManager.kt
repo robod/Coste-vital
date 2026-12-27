@@ -27,6 +27,14 @@ class FakeBillingManager(initialIsPro: Boolean = false) : BillingManager {
     override suspend fun restorePurchases(): Result<Boolean> =
         Result.success(_isPro.value)
 
+    /**
+     * Solo para la UI de prueba de la Fase 2: alterna Gratis / Pro sin pasar por el pago.
+     * En la Fase 4 lo sustituye Google Play Billing.
+     */
+    fun setProForTesting(isPro: Boolean) {
+        _isPro.value = isPro
+    }
+
     companion object {
         const val FREE_MAX_ACTIVE_PAUSES = 3
         const val FREE_MAX_ACTIVE_SUBSCRIPTIONS = 3

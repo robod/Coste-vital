@@ -1,0 +1,125 @@
+package com.costevital.app.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.costevital.app.AppContainer
+import com.costevital.app.billing.FakeBillingManager
+import com.costevital.app.data.local.BillingCycle
+import com.costevital.app.data.local.PausedItem
+import com.costevital.app.data.local.PurchaseMode
+import com.costevital.app.data.local.SubscriptionItem
+import com.costevital.app.domain.UserSettings
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Estado y acciones compartidos por las pantallas de la Fase 2. */
+class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
+
+    private val repository = container.repository
+    private val billing = container.billing
+
+    val settings: StateFlow<UserSettings> = container.settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UserSettings.DEFAULT)
+
+    val waitingItems: StateFlow<List<PausedItem>> = repository.waitingPausedItems
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
+    val subscriptions: StateFlow<List<SubscriptionItem>> = repository.subscriptions
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
+    val totalSaved: StateFlow<Double> = repository.totalSaved
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0.0)
+
+    val isPro: StateFlow<Boolean> = billing.isPro
+
+    /** Guarda una pausa de 30 días. [onResult] recibe false si se alcanzó el límite gratis. */
+    fun pausePurchase(
+        title: String,
+        amount: Double,
+        mode: PurchaseMode,
+        onResult: (Boolean) -> Unit,
+    ) {
+        if (amount <= 0.0) {
+            onResult(false)
+            return
+        }
+        viewModelScope.launch {
+            val saved = repository.addPausedItem(title, amount, mode, System.currentTimeMillis())
+            onResult(saved)
+        }
+    }
+
+    fun markBought(id: Long) {
+        viewModelScope.launch { repository.markBought(id) }
+    }
+
+    /** [onResult] recibe true solo si se registró un SavedEvent nuevo. */
+    fun markSaved(id: Long, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            onResult(repository.markSaved(id, System.currentTimeMillis()))
+        }
+    }
+
+    fun canAddSubscription(activeCount: Int): Boolean = billing.canAddSubscription(activeCount)
+
+    /** [onResult] recibe false si se alcanzó el límite gratis. */
+    fun addSubscription(
+        name: String,
+        amount: Double,
+        cycle: BillingCycle,
+        onResult: (Boolean) -> Unit,
+    ) {
+        viewModelScope.launch {
+            onResult(repository.addSubscription(name, amount, cycle))
+        }
+    }
+
+    fun setSubscriptionActive(
+        item: SubscriptionItem,
+        active: Boolean,
+        onLimitReached: () -> Unit,
+    ) {
+        if (active) {
+            val activeCount = subscriptions.value.count { it.active }
+            if (!billing.canAddSubscription(activeCount)) {
+                onLimitReached()
+                return
+            }
+        }
+        viewModelScope.launch { repository.setSubscriptionActive(item, active) }
+    }
+
+    fun saveSettings(settings: UserSettings) {
+        viewModelScope.launch { container.settingsRepository.save(settings) }
+    }
+
+    /** Compra Pro (en la Fase 2 usa [FakeBillingManager]). */
+    fun purchasePro(onPurchased: () -> Unit = {}) {
+        viewModelScope.launch {
+            val result = billing.purchasePro()
+            if (result.isSuccess) onPurchased()
+        }
+    }
+
+    /**
+     * Alterna el estado Pro con [FakeBillingManager] para probar los límites (Gratis / Pro).
+     * En la Fase 4 lo sustituye Google Play Billing.
+     */
+    fun setProForTesting(isPro: Boolean) {
+        val fake = billing as? FakeBillingManager ?: return
+        fake.setProForTesting(isPro)
+    }
+
+    companion object {
+        private const val STOP_TIMEOUT_MS = 5_000L
+
+        fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+            initializer { CosteVitalViewModel(container) }
+        }
+    }
+}

@@ -1,0 +1,427 @@
+package com.costevital.app.ui.paused
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.costevital.app.R
+import com.costevital.app.billing.FakeBillingManager
+import com.costevital.app.data.local.BillingCycle
+import com.costevital.app.data.local.PausedItem
+import com.costevital.app.data.local.PurchaseMode
+import com.costevital.app.data.local.SubscriptionItem
+import com.costevital.app.ui.CosteVitalViewModel
+import com.costevital.app.ui.paywall.PaywallDialog
+import com.costevital.app.ui.util.formatMoney
+import com.costevital.app.ui.util.parseDecimalInput
+import com.costevital.app.ui.util.sanitizeDecimalInput
+import kotlin.math.ceil
+import kotlinx.coroutines.launch
+
+private const val DAY_MS = 24.0 * 60.0 * 60.0 * 1000.0
+
+@Composable
+fun PausedScreen(viewModel: CosteVitalViewModel) {
+    val waitingItems by viewModel.waitingItems.collectAsStateWithLifecycle()
+    val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
+    val totalSaved by viewModel.totalSaved.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    var showPaywall by rememberSaveable { mutableStateOf(false) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+
+    val symbol = settings.currencySymbol
+    val savedMessage = stringResource(R.string.paused_saved_message)
+    val alreadyMessage = stringResource(R.string.paused_saved_already)
+    val addedMessage = stringResource(R.string.paused_subscription_added)
+    val proMessage = stringResource(R.string.paywall_unlocked)
+    val freeLimitMessage = stringResource(
+        R.string.paused_subscription_limits_free,
+        FakeBillingManager.FREE_MAX_ACTIVE_SUBSCRIPTIONS,
+    )
+    val activeSubscriptionCount = subscriptions.count { it.active }
+    val annualTotal = subscriptions
+        .filter { it.active }
+        .sumOf { if (it.billingCycle == BillingCycle.MONTHLY) it.amount * 12.0 else it.amount }
+
+    if (showPaywall) {
+        PaywallDialog(
+            onDismiss = { showPaywall = false },
+            onBuy = {
+                showPaywall = false
+                viewModel.purchasePro {
+                    scope.launch { snackbarHostState.showSnackbar(proMessage) }
+                }
+            },
+        )
+    }
+
+    if (showAddDialog) {
+        AddSubscriptionDialog(
+            onDismiss = { showAddDialog = false },
+            onConfirm = { name, amount, cycle ->
+                showAddDialog = false
+                viewModel.addSubscription(name, amount, cycle) { added ->
+                    if (added) {
+                        scope.launch { snackbarHostState.showSnackbar(addedMessage) }
+                    } else {
+                        showPaywall = true
+                    }
+                }
+            },
+        )
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.paused_title),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.paused_saved_total_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = formatMoney(totalSaved, symbol),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.paused_waiting_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (waitingItems.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.paused_waiting_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                waitingItems.forEach { item ->
+                    PausedItemCard(
+                        item = item,
+                        symbol = symbol,
+                        onBought = { viewModel.markBought(item.id) },
+                        onSaved = {
+                            viewModel.markSaved(item.id) { added ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (added) savedMessage else alreadyMessage,
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.paused_subscriptions_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.paused_subscriptions_total,
+                            formatMoney(annualTotal, symbol),
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = freeLimitMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (subscriptions.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.paused_subscriptions_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                subscriptions.forEach { item ->
+                    SubscriptionRow(
+                        item = item,
+                        symbol = symbol,
+                        onActiveChange = { active ->
+                            viewModel.setSubscriptionActive(item, active) {
+                                showPaywall = true
+                            }
+                        },
+                    )
+                }
+            }
+            Button(
+                onClick = {
+                    if (!viewModel.canAddSubscription(activeSubscriptionCount)) {
+                        showPaywall = true
+                    } else {
+                        showAddDialog = true
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.paused_subscriptions_add))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PausedItemCard(
+    item: PausedItem,
+    symbol: String,
+    onBought: () -> Unit,
+    onSaved: () -> Unit,
+) {
+    val days = remember(item.remindAtEpochMs) {
+        ceil((item.remindAtEpochMs - System.currentTimeMillis()) / DAY_MS)
+            .toInt()
+            .coerceAtLeast(0)
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = purchaseModeLabel(item.mode),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = formatMoney(item.amount, symbol),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Text(
+                text = if (days <= 0) {
+                    stringResource(R.string.paused_due_now)
+                } else {
+                    pluralStringResource(R.plurals.paused_days_remaining, days, days)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(onClick = onBought, modifier = Modifier.weight(1f)) {
+                    Text(text = stringResource(R.string.paused_action_bought))
+                }
+                Button(onClick = onSaved, modifier = Modifier.weight(1f)) {
+                    Text(text = stringResource(R.string.paused_action_saved))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun purchaseModeLabel(mode: PurchaseMode): String = stringResource(
+    when (mode) {
+        PurchaseMode.ONE_TIME -> R.string.calculator_mode_one_time
+        PurchaseMode.MONTHLY -> R.string.calculator_mode_monthly
+        PurchaseMode.YEARLY -> R.string.calculator_mode_yearly
+    },
+)
+
+@Composable
+private fun SubscriptionRow(
+    item: SubscriptionItem,
+    symbol: String,
+    onActiveChange: (Boolean) -> Unit,
+) {
+    val perPeriod = stringResource(
+        if (item.billingCycle == BillingCycle.MONTHLY) {
+            R.string.paused_subscription_per_month
+        } else {
+            R.string.paused_subscription_per_year
+        },
+        formatMoney(item.amount, symbol),
+    )
+    val annual = if (item.billingCycle == BillingCycle.MONTHLY) item.amount * 12.0 else item.amount
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = perPeriod,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.paused_subscription_annual,
+                        formatMoney(annual, symbol),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = item.active, onCheckedChange = onActiveChange)
+        }
+    }
+}
+
+@Composable
+private fun AddSubscriptionDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, amount: Double, cycle: BillingCycle) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var amountText by rememberSaveable { mutableStateOf("") }
+    var cycle by rememberSaveable { mutableStateOf(BillingCycle.MONTHLY) }
+
+    val amount = parseDecimalInput(amountText)
+    val valid = name.isNotBlank() && amount != null && amount > 0.0
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.paused_subscription_add_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(40) },
+                    label = { Text(text = stringResource(R.string.paused_subscription_name_label)) },
+                    placeholder = {
+                        Text(text = stringResource(R.string.paused_subscription_name_placeholder))
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = sanitizeDecimalInput(it) },
+                    label = {
+                        Text(text = stringResource(R.string.paused_subscription_amount_label))
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = cycle == BillingCycle.MONTHLY,
+                        onClick = { cycle = BillingCycle.MONTHLY },
+                        label = {
+                            Text(text = stringResource(R.string.paused_subscription_cycle_monthly))
+                        },
+                    )
+                    FilterChip(
+                        selected = cycle == BillingCycle.YEARLY,
+                        onClick = { cycle = BillingCycle.YEARLY },
+                        label = {
+                            Text(text = stringResource(R.string.paused_subscription_cycle_yearly))
+                        },
+                    )
+                }
+                if (amountText.isNotBlank() && amount == null) {
+                    Text(
+                        text = stringResource(R.string.paused_subscription_add_error),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (valid) onConfirm(name.trim(), amount ?: 0.0, cycle) },
+                enabled = valid,
+            ) {
+                Text(text = stringResource(R.string.paused_subscription_add_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}

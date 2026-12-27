@@ -1,0 +1,112 @@
+package com.costevital.app.data
+
+import androidx.room.withTransaction
+import com.costevital.app.billing.BillingManager
+import com.costevital.app.data.local.BillingCycle
+import com.costevital.app.data.local.CosteVitalDatabase
+import com.costevital.app.data.local.PausedItem
+import com.costevital.app.data.local.PausedStatus
+import com.costevital.app.data.local.PurchaseMode
+import com.costevital.app.data.local.SavedEvent
+import com.costevital.app.data.local.SubscriptionItem
+import kotlinx.coroutines.flow.Flow
+
+/** Acceso a Room con las reglas de negocio de pausas, suscripciones y ahorro. */
+class CosteVitalRepository(
+    private val database: CosteVitalDatabase,
+    private val billing: BillingManager,
+) {
+    private val pausedDao = database.pausedItemDao()
+    private val subscriptionDao = database.subscriptionDao()
+    private val savedEventDao = database.savedEventDao()
+
+    val waitingPausedItems: Flow<List<PausedItem>> =
+        pausedDao.observeByStatus(PausedStatus.WAITING)
+
+    val subscriptions: Flow<List<SubscriptionItem>> = subscriptionDao.observeAll()
+
+    val totalSaved: Flow<Double> = savedEventDao.observeTotalSaved()
+
+    /**
+     * Guarda una pausa de 30 días si el plan lo permite.
+     * Devuelve false si se alcanzó el límite del tier gratis (la UI abre el paywall).
+     */
+    suspend fun addPausedItem(
+        title: String,
+        amount: Double,
+        mode: PurchaseMode,
+        nowMs: Long,
+    ): Boolean = database.withTransaction {
+        val activeCount = pausedDao.countByStatus(PausedStatus.WAITING)
+        if (!billing.canAddPausedItem(activeCount)) {
+            false
+        } else {
+            pausedDao.insert(
+                PausedItem(
+                    title = title,
+                    amount = amount,
+                    mode = mode,
+                    createdAtEpochMs = nowMs,
+                    remindAtEpochMs = nowMs + PAUSE_DURATION_MS,
+                    status = PausedStatus.WAITING,
+                ),
+            )
+            true
+        }
+    }
+
+    suspend fun markBought(id: Long) {
+        database.withTransaction {
+            val item = pausedDao.getById(id) ?: return@withTransaction
+            if (item.status == PausedStatus.WAITING) {
+                pausedDao.updateStatus(id, PausedStatus.BOUGHT)
+            }
+        }
+    }
+
+    /**
+     * Marca la pausa como ahorrada y registra el [SavedEvent] una sola vez.
+     * Devuelve false si el artículo ya no estaba en espera (por ejemplo, doble pulsación).
+     */
+    suspend fun markSaved(id: Long, nowMs: Long): Boolean = database.withTransaction {
+        val item = pausedDao.getById(id) ?: return@withTransaction false
+        if (item.status != PausedStatus.WAITING) return@withTransaction false
+        pausedDao.updateStatus(id, PausedStatus.SAVED)
+        savedEventDao.insert(
+            SavedEvent(
+                sourceTitle = item.title,
+                amountSaved = item.amount,
+                savedAtEpochMs = nowMs,
+            ),
+        )
+        true
+    }
+
+    /** Añade una suscripción activa si el plan lo permite. */
+    suspend fun addSubscription(name: String, amount: Double, cycle: BillingCycle): Boolean =
+        database.withTransaction {
+            val activeCount = subscriptionDao.countActive()
+            if (!billing.canAddSubscription(activeCount)) {
+                false
+            } else {
+                subscriptionDao.insert(
+                    SubscriptionItem(
+                        name = name,
+                        amount = amount,
+                        billingCycle = cycle,
+                        active = true,
+                    ),
+                )
+                true
+            }
+        }
+
+    suspend fun setSubscriptionActive(item: SubscriptionItem, active: Boolean) {
+        subscriptionDao.update(item.copy(active = active))
+    }
+
+    companion object {
+        /** 30 días en milisegundos. */
+        const val PAUSE_DURATION_MS = 30L * 24L * 60L * 60L * 1000L
+    }
+}

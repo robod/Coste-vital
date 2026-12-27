@@ -3,25 +3,21 @@ package com.costevital.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.costevital.app.ui.CosteVitalRoot
+import com.costevital.app.ui.CosteVitalViewModel
+import com.costevital.app.ui.theme.CosteVitalTheme
 
-/**
- * Punto de entrada temporal de la Fase 1.
- * La pantalla Calculadora se conecta en la Fase 2.
- */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val container = (application as CosteVitalApp).container
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Text(text = stringResource(R.string.app_name))
-                }
+            CosteVitalTheme {
+                val viewModel: CosteVitalViewModel = viewModel(
+                    factory = CosteVitalViewModel.factory(container),
+                )
+                CosteVitalRoot(viewModel = viewModel)
             }
         }
     }

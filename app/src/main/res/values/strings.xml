@@ -1,4 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CosteVital</string>
+
+    <!-- Navegación inferior -->
+    <string name="nav_calculator">Calculadora</string>
+    <string name="nav_paused">En pausa</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Acciones comunes -->
+    <string name="action_cancel">Cancelar</string>
+
+    <!-- Calculadora -->
+    <string name="calculator_title">Calculadora</string>
+    <string name="calculator_amount_label">Importe</string>
+    <string name="calculator_amount_placeholder">0,00</string>
+    <string name="calculator_mode_label">Periodicidad</string>
+    <string name="calculator_mode_one_time">Único</string>
+    <string name="calculator_mode_monthly">Mensual</string>
+    <string name="calculator_mode_yearly">Anual</string>
+    <string name="calculator_hours_title">Horas de trabajo neto</string>
+    <string name="calculator_hours_caption">Con un salario neto de %1$s por hora</string>
+    <string name="calculator_hours_missing">Configura tu salario neto por hora para ver cuántas horas de trabajo cuesta esta compra.</string>
+    <string name="calculator_go_to_settings">Ir a Ajustes</string>
+    <string name="calculator_future_title">Valor futuro a 10 años</string>
+    <string name="calculator_future_caption">Rentabilidad anual esperada: %1$s</string>
+    <string name="calculator_real_title">Valor real ajustado por inflación</string>
+    <string name="calculator_real_caption">Inflación anual: %1$s</string>
+    <string name="calculator_pause_section">Pausar la compra</string>
+    <string name="calculator_pause_title_label">Nombre de la compra (opcional)</string>
+    <string name="calculator_pause_title_placeholder">Ej.: Zapatillas nuevas</string>
+    <string name="calculator_pause_button">Pausar 30 días</string>
+    <string name="calculator_pause_saved">Pausa guardada. Te recordaremos en 30 días.</string>
+    <string name="calculator_pause_limits_free">Plan gratis: máximo %1$d pausas activas.</string>
+    <string name="paused_default_title">Compra de %1$s</string>
+
+    <!-- En pausa -->
+    <string name="paused_title">En pausa</string>
+    <string name="paused_saved_total_title">Ahorro evitado total</string>
+    <string name="paused_waiting_title">Artículos en espera</string>
+    <string name="paused_waiting_empty">No hay compras en pausa. Pausa una compra desde la Calculadora.</string>
+    <string name="paused_due_now">Listo para decidir</string>
+    <string name="paused_action_bought">Comprado</string>
+    <string name="paused_action_saved">Ahorrado</string>
+    <string name="paused_saved_message">Ahorro registrado.</string>
+    <string name="paused_saved_already">Este artículo ya estaba decidido.</string>
+    <plurals name="paused_days_remaining">
+        <item quantity="one">Falta %1$d día</item>
+        <item quantity="other">Faltan %1$d días</item>
+    </plurals>
+    <string name="paused_subscriptions_title">Suscripciones</string>
+    <string name="paused_subscriptions_total">Total anualizado: %1$s</string>
+    <string name="paused_subscriptions_empty">No hay suscripciones. Añade una para ver su coste anual.</string>
+    <string name="paused_subscriptions_add">Añadir suscripción</string>
+    <string name="paused_subscription_per_month">%1$s / mes</string>
+    <string name="paused_subscription_per_year">%1$s / año</string>
+    <string name="paused_subscription_annual">Al año: %1$s</string>
+    <string name="paused_subscription_limits_free">Plan gratis: máximo %1$d suscripciones activas.</string>
+    <string name="paused_subscription_added">Suscripción añadida.</string>
+    <string name="paused_subscription_add_title">Nueva suscripción</string>
+    <string name="paused_subscription_name_label">Nombre</string>
+    <string name="paused_subscription_name_placeholder">Ej.: Streaming</string>
+    <string name="paused_subscription_amount_label">Importe</string>
+    <string name="paused_subscription_cycle_monthly">Mensual</string>
+    <string name="paused_subscription_cycle_yearly">Anual</string>
+    <string name="paused_subscription_add_confirm">Añadir</string>
+    <string name="paused_subscription_add_error">Revisa el nombre y el importe.</string>
+
+    <!-- Paywall -->
+    <string name="paywall_title">CosteVital Pro</string>
+    <string name="paywall_message">El plan gratis permite 3 pausas activas y 3 suscripciones activas. Con Pro no hay límite.</string>
+    <string name="paywall_buy">Desbloquear Pro</string>
+    <string name="paywall_not_now">Ahora no</string>
+    <string name="paywall_unlocked">Pro activado. Ya no hay límites.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_profile_title">Perfil económico</string>
+    <string name="settings_hourly_rate_label">Salario neto por hora</string>
+    <string name="settings_weekly_hours_label">Horas de trabajo por semana</string>
+    <string name="settings_annual_return_label">Rentabilidad anual esperada (%)</string>
+    <string name="settings_inflation_label">Inflación anual (%)</string>
+    <string name="settings_currency_label">Símbolo de moneda</string>
+    <string name="settings_field_error">Escribe un número mayor o igual que 0.</string>
+    <string name="settings_save">Guardar ajustes</string>
+    <string name="settings_saved">Ajustes guardados.</string>
+    <string name="settings_invalid">Revisa los campos antes de guardar.</string>
+    <string name="settings_pro_title">Modo Pro (prueba)</string>
+    <string name="settings_pro_free">Gratis: 3 pausas activas y 3 suscripciones activas.</string>
+    <string name="settings_pro_active">Pro activo: sin límites.</string>
 </resources>

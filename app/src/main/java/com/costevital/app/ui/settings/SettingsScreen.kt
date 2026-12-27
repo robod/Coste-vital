@@ -1,0 +1,227 @@
+package com.costevital.app.ui.settings
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.costevital.app.R
+import com.costevital.app.domain.UserSettings
+import com.costevital.app.ui.CosteVitalViewModel
+import com.costevital.app.ui.util.formatPlainNumber
+import com.costevital.app.ui.util.parseDecimalInput
+import com.costevital.app.ui.util.sanitizeDecimalInput
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(viewModel: CosteVitalViewModel) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    var hourlyText by rememberSaveable { mutableStateOf("") }
+    var weeklyText by rememberSaveable { mutableStateOf("") }
+    var annualReturnText by rememberSaveable { mutableStateOf("") }
+    var inflationText by rememberSaveable { mutableStateOf("") }
+    var currencyText by rememberSaveable { mutableStateOf("") }
+    var loaded by rememberSaveable { mutableStateOf(false) }
+
+    // Rellena el formulario una sola vez con lo guardado en DataStore.
+    LaunchedEffect(settings) {
+        if (!loaded) {
+            hourlyText = formatPlainNumber(settings.hourlyNetRate)
+            weeklyText = formatPlainNumber(settings.weeklyHours)
+            annualReturnText = formatPlainNumber(settings.expectedAnnualReturn * 100.0)
+            inflationText = formatPlainNumber(settings.inflationRate * 100.0)
+            currencyText = settings.currencySymbol
+            loaded = true
+        }
+    }
+
+    val hourly = parseDecimalInput(hourlyText)
+    val weekly = parseDecimalInput(weeklyText)
+    val annualReturnPercent = parseDecimalInput(annualReturnText)
+    val inflationPercent = parseDecimalInput(inflationText)
+    val hourlyError = hourlyText.isNotBlank() && (hourly == null || hourly < 0.0)
+    val weeklyError = weeklyText.isNotBlank() && (weekly == null || weekly < 0.0)
+    val annualReturnError =
+        annualReturnText.isNotBlank() && (annualReturnPercent == null || annualReturnPercent < 0.0)
+    val inflationError =
+        inflationText.isNotBlank() && (inflationPercent == null || inflationPercent < 0.0)
+    val canSave = hourly != null && hourly >= 0.0 &&
+        weekly != null && weekly >= 0.0 &&
+        annualReturnPercent != null && annualReturnPercent >= 0.0 &&
+        inflationPercent != null && inflationPercent >= 0.0 &&
+        currencyText.isNotBlank()
+
+    val savedMessage = stringResource(R.string.settings_saved)
+    val invalidMessage = stringResource(R.string.settings_invalid)
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+
+            Text(
+                text = stringResource(R.string.settings_profile_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
+
+            NumericField(
+                value = hourlyText,
+                onValueChange = { hourlyText = sanitizeDecimalInput(it) },
+                labelRes = R.string.settings_hourly_rate_label,
+                isError = hourlyError,
+                suffix = settings.currencySymbol,
+            )
+            NumericField(
+                value = weeklyText,
+                onValueChange = { weeklyText = sanitizeDecimalInput(it) },
+                labelRes = R.string.settings_weekly_hours_label,
+                isError = weeklyError,
+                suffix = "h",
+            )
+            NumericField(
+                value = annualReturnText,
+                onValueChange = { annualReturnText = sanitizeDecimalInput(it) },
+                labelRes = R.string.settings_annual_return_label,
+                isError = annualReturnError,
+                suffix = "%",
+            )
+            NumericField(
+                value = inflationText,
+                onValueChange = { inflationText = sanitizeDecimalInput(it) },
+                labelRes = R.string.settings_inflation_label,
+                isError = inflationError,
+                suffix = "%",
+            )
+            OutlinedTextField(
+                value = currencyText,
+                onValueChange = { currencyText = it.take(3) },
+                label = { Text(text = stringResource(R.string.settings_currency_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Button(
+                onClick = {
+                    if (!canSave) {
+                        scope.launch { snackbarHostState.showSnackbar(invalidMessage) }
+                        return@Button
+                    }
+                    viewModel.saveSettings(
+                        UserSettings(
+                            hourlyNetRate = hourly ?: 0.0,
+                            weeklyHours = weekly ?: 0.0,
+                            expectedAnnualReturn = (annualReturnPercent ?: 0.0) / 100.0,
+                            inflationRate = (inflationPercent ?: 0.0) / 100.0,
+                            currencySymbol = currencyText.trim(),
+                        ),
+                    )
+                    scope.launch { snackbarHostState.showSnackbar(savedMessage) }
+                },
+                enabled = canSave,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.settings_save))
+            }
+
+            // Interruptor de prueba: alterna FakeBillingManager entre Gratis y Pro.
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_pro_title),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isPro) R.string.settings_pro_active else R.string.settings_pro_free,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = isPro,
+                        onCheckedChange = { checked -> viewModel.setProForTesting(checked) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NumericField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    @StringRes labelRes: Int,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+    suffix: String? = null,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(text = stringResource(labelRes)) },
+        isError = isError,
+        supportingText = if (isError) {
+            { Text(text = stringResource(R.string.settings_field_error)) }
+        } else {
+            null
+        },
+        suffix = suffix?.let { suffixText -> { Text(text = suffixText) } },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
