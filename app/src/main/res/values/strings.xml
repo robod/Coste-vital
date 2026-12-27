@@ -46,7 +46,7 @@
     </plurals>
     <string name="calculator_hours_missing">Configura tu salario neto mensual para ver cuántas horas de trabajo cuesta esta compra.</string>
     <string name="calculator_go_to_settings">Ir a Ajustes</string>
-    <string name="calculator_future_title">Valor futuro a 10 años</string>
+    <string name="calculator_future_title">Valor futuro a %1$d años</string>
     <string name="calculator_future_caption">Rentabilidad anual esperada: %1$s</string>
     <string name="calculator_real_title">Valor real ajustado por inflación</string>
     <string name="calculator_real_caption">Inflación anual: %1$s</string>
@@ -98,7 +98,7 @@
     <!-- Notificaciones -->
     <string name="notification_channel_name">Recordatorios de enfriamiento</string>
     <string name="notification_channel_description">Avisos cuando termina un enfriamiento.</string>
-    <string name="notification_paused_title">Enfriamiento terminado: %1$s</string>
+    <string name="notification_paused_title">¿Todavía necesitas %1$s?</string>
     <string name="notification_paused_text_48h">Ya pasaron 48 h. Si el deseo sigue vivo, cómprala; si no, suma al ahorro.</string>
     <string name="notification_paused_text_7d">Ya pasaron 7 días. Si el deseo sigue vivo, cómprala; si no, suma al ahorro.</string>
     <string name="notification_paused_text_30d">Ya pasaron ~30 días. Si el deseo sigue vivo, cómprala; si no, suma al ahorro.</string>
@@ -110,7 +110,7 @@
     <string name="paused_saved_total_title">Ahorro evitado total</string>
     <string name="paused_saved_hours_recovered">%1$s recuperadas (%2$s)</string>
     <string name="paused_saved_hours_missing">Configura tu salario en Ajustes para ver horas recuperadas</string>
-    <string name="paused_saved_future_value">Valor potencial a 10 años: %1$s</string>
+    <string name="paused_saved_future_value">Valor potencial a %1$d años: %2$s</string>
     <string name="paused_saved_future_disclaimer">estimado al %1$s anual</string>
     <string name="paused_waiting_title">Compras enfriando</string>
     <string name="paused_waiting_empty">No hay compras enfriando. Enfría una compra desde la Calculadora.</string>
@@ -174,6 +174,11 @@
     <string name="settings_annual_return_custom_label">Porcentaje personalizado (%)</string>
     <string name="settings_inflation_label">Inflación anual (%)</string>
     <string name="settings_currency_label">Símbolo de moneda</string>
+    <string name="settings_projection_years_label">Horizonte del valor futuro</string>
+    <plurals name="settings_projection_years_option">
+        <item quantity="one">%1$d año</item>
+        <item quantity="other">%1$d años</item>
+    </plurals>
     <string name="settings_field_error">Escribe un número mayor o igual que 0.</string>
     <string name="settings_save">Guardar ajustes</string>
     <string name="settings_saved">Ajustes guardados.</string>

@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,11 @@ private fun presetFor(rate: Double): AnnualReturnPreset {
     }
 }
 
+/** Lista de monedas de uso popular para elegir rápidamente. */
+private val popularCurrencies = listOf(
+    "€", "$", "£", "¥", "CHF", "kr", "zł", "₹", "₩", "₽", "₺", "R$", "A$", "C$",
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(viewModel: CosteVitalViewModel) {
@@ -82,6 +88,9 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
     var annualReturnExpanded by rememberSaveable { mutableStateOf(false) }
     var inflationText by rememberSaveable { mutableStateOf("") }
     var currencyText by rememberSaveable { mutableStateOf("") }
+    var currencyExpanded by rememberSaveable { mutableStateOf(false) }
+    var projectionYears by rememberSaveable { mutableStateOf(10) }
+    var projectionYearsExpanded by rememberSaveable { mutableStateOf(false) }
     var loaded by rememberSaveable { mutableStateOf(false) }
 
     // Rellena el formulario una sola vez con lo guardado en DataStore.
@@ -93,6 +102,7 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
             annualReturnPreset = presetFor(settings.expectedAnnualReturn)
             inflationText = formatPlainNumber(settings.inflationRate * 100.0)
             currencyText = settings.currencySymbol
+            projectionYears = settings.projectionYears
             loaded = true
         }
     }
@@ -211,13 +221,84 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
                 isError = inflationError,
                 suffix = "%",
             )
-            OutlinedTextField(
-                value = currencyText,
-                onValueChange = { currencyText = it.take(3) },
-                label = { Text(text = stringResource(R.string.settings_currency_label)) },
-                singleLine = true,
+            ExposedDropdownMenuBox(
+                expanded = currencyExpanded,
+                onExpandedChange = { currencyExpanded = !currencyExpanded },
                 modifier = Modifier.fillMaxWidth(),
-            )
+            ) {
+                ExposedDropdownMenuBox(
+                    expanded = projectionYearsExpanded,
+                    onExpandedChange = { projectionYearsExpanded = !projectionYearsExpanded },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedTextField(
+                        value = pluralStringResource(
+                            R.plurals.settings_projection_years_option,
+                            projectionYears,
+                            projectionYears,
+                        ),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(text = stringResource(R.string.settings_projection_years_label)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = projectionYearsExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(
+                        expanded = projectionYearsExpanded,
+                        onDismissRequest = { projectionYearsExpanded = false },
+                    ) {
+                        listOf(1, 3, 5, 10, 20).forEach { years ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = pluralStringResource(
+                                            R.plurals.settings_projection_years_option,
+                                            years,
+                                            years,
+                                        ),
+                                    )
+                                },
+                                onClick = {
+                                    projectionYears = years
+                                    projectionYearsExpanded = false
+                                },
+                                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = currencyText,
+                    onValueChange = { currencyText = it.take(3) },
+                    label = { Text(text = stringResource(R.string.settings_currency_label)) },
+                    singleLine = true,
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyExpanded)
+                    },
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryEditable)
+                        .fillMaxWidth(),
+                )
+                ExposedDropdownMenu(
+                    expanded = currencyExpanded,
+                    onDismissRequest = { currencyExpanded = false },
+                ) {
+                    popularCurrencies.forEach { currency ->
+                        DropdownMenuItem(
+                            text = { Text(text = currency) },
+                            onClick = {
+                                currencyText = currency
+                                currencyExpanded = false
+                            },
+                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                        )
+                    }
+                }
+            }
 
             Button(
                 onClick = {
@@ -232,6 +313,7 @@ fun SettingsScreen(viewModel: CosteVitalViewModel) {
                             expectedAnnualReturn = (annualReturnPercent ?: 0.0) / 100.0,
                             inflationRate = (inflationPercent ?: 0.0) / 100.0,
                             currencySymbol = currencyText.trim(),
+                            projectionYears = projectionYears,
                         ),
                     )
                     scope.launch { snackbarHostState.showSnackbar(savedMessage) }

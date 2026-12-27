@@ -435,7 +435,7 @@ fun CalculatorScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.calculator_future_title),
+                        text = stringResource(R.string.calculator_future_title, settings.projectionYears),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
@@ -606,7 +606,7 @@ fun CalculatorScreen(
                             null
                         },
                         opportunityText = formatMoney(projection.futureValue, symbol),
-                        opportunityYears = FUTURE_YEARS,
+                        opportunityYears = settings.projectionYears,
                     )
                     scope.launch {
                         try {
@@ -640,7 +640,7 @@ private fun calculateProjection(
     if (amount <= 0.0) {
         return Projection(hours = hours, futureValue = 0.0, realValue = 0.0)
     }
-    val years = FUTURE_YEARS.toDouble()
+    val years = settings.projectionYears.toDouble()
     val annualReturn = settings.expectedAnnualReturn
     val inflation = settings.inflationRate
     return when (mode) {

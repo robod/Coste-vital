@@ -189,10 +189,11 @@ fun PausedScreen(
                             CostCalculator.futureValueOneTime(
                                 totalSaved,
                                 settings.expectedAnnualReturn,
-                                10.0,
+                                settings.projectionYears.toDouble(),
                             ),
                             settings.expectedAnnualReturn,
                             symbol,
+                            settings.projectionYears,
                         )
                     }
                 }
@@ -256,10 +257,11 @@ fun PausedScreen(
                             CostCalculator.futureValueMonthly(
                                 monthly,
                                 settings.expectedAnnualReturn,
-                                10.0,
+                                settings.projectionYears.toDouble(),
                             ),
                             settings.expectedAnnualReturn,
                             symbol,
+                            settings.projectionYears,
                         )
                     }
                     Text(
@@ -308,10 +310,11 @@ private fun WorkTimeLine(hours: Double, weeklyHours: Double) {
 }
 
 @Composable
-private fun FutureValueLines(value: Double, annualReturn: Double, symbol: String) {
+private fun FutureValueLines(value: Double, annualReturn: Double, symbol: String, years: Int) {
     Text(
         text = stringResource(
             R.string.paused_saved_future_value,
+            years,
             formatMoney(value, symbol),
         ),
         style = MaterialTheme.typography.bodyMedium,

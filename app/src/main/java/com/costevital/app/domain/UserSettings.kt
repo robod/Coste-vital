@@ -11,7 +11,20 @@ data class UserSettings(
     val expectedAnnualReturn: Double = 0.07,
     val inflationRate: Double = 0.025,
     val currencySymbol: String = "€",
+    /** Horizonte temporal (en años) del cálculo de valor futuro. */
+    val projectionYears: Int = 10,
 ) {
+    init {
+        require(projectionYears in VALID_PROJECTION_YEARS) {
+            "projectionYears debe ser uno de $VALID_PROJECTION_YEARS"
+        }
+    }
+
+    companion object {
+        /** Horizontes temporales permitidos para el valor futuro. */
+        val VALID_PROJECTION_YEARS: Set<Int> = setOf(1, 3, 5, 10, 20)
+        val DEFAULT = UserSettings()
+    }
     /**
      * Salario neto por hora derivado del salario mensual y las horas semanales.
      * Vale 0.0 si el perfil no está configurado.
@@ -23,7 +36,5 @@ data class UserSettings(
     val isProfileConfigured: Boolean
         get() = hourlyNetRate > 0.0
 
-    companion object {
-        val DEFAULT = UserSettings()
-    }
+
 }
