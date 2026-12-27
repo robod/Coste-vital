@@ -115,6 +115,26 @@ class CosteVitalRepository(
         subscriptionDao.update(item.copy(active = active))
     }
 
+    /**
+     * Cancela la suscripción (la elimina) y registra su coste anual como ahorro,
+     * solo si aún estaba activa. Devuelve false si ya no existía o no estaba activa.
+     */
+    suspend fun cancelSubscriptionAndSave(id: Long, nowMs: Long): Boolean =
+        database.withTransaction {
+            val item = subscriptionDao.getById(id) ?: return@withTransaction false
+            if (!item.active) return@withTransaction false
+            val annual = item.annualAmount
+            subscriptionDao.delete(item)
+            savedEventDao.insert(
+                SavedEvent(
+                    sourceTitle = item.name,
+                    amountSaved = annual,
+                    savedAtEpochMs = nowMs,
+                ),
+            )
+            true
+        }
+
     /** Dinero evitado en el año natural de [nowMs]. Lo usa el widget de pantalla de inicio. */
     suspend fun totalSavedThisYear(nowMs: Long = System.currentTimeMillis()): Double {
         val calendar = Calendar.getInstance().apply {

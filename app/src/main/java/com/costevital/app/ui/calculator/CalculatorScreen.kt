@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -74,7 +75,9 @@ private const val FUTURE_YEARS = 10
 
 private enum class ModeOption(val mode: PurchaseMode, @StringRes val labelRes: Int) {
     ONE_TIME(PurchaseMode.ONE_TIME, R.string.calculator_mode_one_time),
+    WEEKLY(PurchaseMode.WEEKLY, R.string.calculator_mode_weekly),
     MONTHLY(PurchaseMode.MONTHLY, R.string.calculator_mode_monthly),
+    QUARTERLY(PurchaseMode.QUARTERLY, R.string.calculator_mode_quarterly),
     YEARLY(PurchaseMode.YEARLY, R.string.calculator_mode_yearly),
 }
 
@@ -147,7 +150,9 @@ fun CalculatorScreen(
     val modeLabel = stringResource(
         when (mode) {
             PurchaseMode.ONE_TIME -> R.string.calculator_mode_one_time
+            PurchaseMode.WEEKLY -> R.string.calculator_mode_weekly
             PurchaseMode.MONTHLY -> R.string.calculator_mode_monthly
+            PurchaseMode.QUARTERLY -> R.string.calculator_mode_quarterly
             PurchaseMode.YEARLY -> R.string.calculator_mode_yearly
         },
     )
@@ -333,10 +338,11 @@ fun CalculatorScreen(
                             return@Button
                         }
                         val name = titleText.trim().ifBlank { defaultSubscriptionName }
-                        val cycle = if (mode == PurchaseMode.MONTHLY) {
-                            BillingCycle.MONTHLY
-                        } else {
-                            BillingCycle.YEARLY
+                        val cycle = when (mode) {
+                            PurchaseMode.WEEKLY -> BillingCycle.WEEKLY
+                            PurchaseMode.MONTHLY -> BillingCycle.MONTHLY
+                            PurchaseMode.QUARTERLY -> BillingCycle.QUARTERLY
+                            else -> BillingCycle.YEARLY
                         }
                         viewModel.addSubscription(name, amount, cycle) { added ->
                             if (added) {
@@ -365,7 +371,10 @@ fun CalculatorScreen(
                 text = stringResource(R.string.calculator_mode_label),
                 style = MaterialTheme.typography.labelLarge,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
                 ModeOption.entries.forEach { option ->
                     FilterChip(
                         selected = mode == option.mode,
@@ -640,8 +649,13 @@ private fun calculateProjection(
             val real = CostCalculator.futureValueOneTimeReal(amount, annualReturn, inflation, years)
             Projection(hours = hours, futureValue = future, realValue = real)
         }
-        PurchaseMode.MONTHLY, PurchaseMode.YEARLY -> {
-            val monthly = if (mode == PurchaseMode.MONTHLY) amount else amount / 12.0
+        PurchaseMode.WEEKLY, PurchaseMode.MONTHLY, PurchaseMode.QUARTERLY, PurchaseMode.YEARLY -> {
+            val monthly = when (mode) {
+                PurchaseMode.WEEKLY -> amount * 52.0 / 12.0
+                PurchaseMode.MONTHLY -> amount
+                PurchaseMode.QUARTERLY -> amount / 3.0
+                else -> amount / 12.0
+            }
             val future = CostCalculator.futureValueMonthly(monthly, annualReturn, years)
             // Equivalente real: se descuenta la inflación del valor futuro nominal.
             val real = CostCalculator.futureValueOneTimeReal(future, 0.0, inflation, years)

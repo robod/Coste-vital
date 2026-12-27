@@ -136,6 +136,18 @@ class CosteVitalViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { repository.setSubscriptionActive(item, active) }
     }
 
+    /**
+     * Cancela la suscripción y registra su coste anual como ahorro evitado.
+     * [onResult] recibe true solo si se eliminó y se registró el ahorro.
+     */
+    fun cancelSubscriptionAndSave(id: Long, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val added = repository.cancelSubscriptionAndSave(id, System.currentTimeMillis())
+            if (added) refreshSavedAmountWidget(appContext)
+            onResult(added)
+        }
+    }
+
     fun saveSettings(settings: UserSettings) {
         viewModelScope.launch {
             container.settingsRepository.save(settings)

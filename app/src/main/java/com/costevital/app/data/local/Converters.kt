@@ -9,19 +9,25 @@ class Converters {
     fun fromPurchaseMode(value: PurchaseMode): String = value.name
 
     @TypeConverter
-    fun toPurchaseMode(value: String): PurchaseMode = PurchaseMode.valueOf(value)
+    fun toPurchaseMode(value: String?): PurchaseMode = runCatching {
+        PurchaseMode.valueOf(value.orEmpty())
+    }.getOrDefault(PurchaseMode.ONE_TIME)
 
     @TypeConverter
     fun fromPausedStatus(value: PausedStatus): String = value.name
 
     @TypeConverter
-    fun toPausedStatus(value: String): PausedStatus = PausedStatus.valueOf(value)
+    fun toPausedStatus(value: String?): PausedStatus = runCatching {
+        PausedStatus.valueOf(value.orEmpty())
+    }.getOrDefault(PausedStatus.WAITING)
 
     @TypeConverter
     fun fromBillingCycle(value: BillingCycle): String = value.name
 
     @TypeConverter
-    fun toBillingCycle(value: String): BillingCycle = BillingCycle.valueOf(value)
+    fun toBillingCycle(value: String?): BillingCycle = runCatching {
+        BillingCycle.valueOf(value.orEmpty())
+    }.getOrDefault(BillingCycle.MONTHLY)
 
     @TypeConverter
     fun fromCoolingDuration(value: CoolingDuration): String = value.name

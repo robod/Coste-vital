@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,17 +42,24 @@ import com.costevital.app.data.local.CoolingDuration
 import com.costevital.app.data.local.PausedItem
 import com.costevital.app.data.local.PurchaseMode
 import com.costevital.app.data.local.SubscriptionItem
+import com.costevital.app.domain.CostCalculator
 import com.costevital.app.ui.CosteVitalViewModel
 import com.costevital.app.ui.paywall.PaywallDialog
 import com.costevital.app.ui.paywall.PaywallReason
+import com.costevital.app.ui.util.formatHours
 import com.costevital.app.ui.util.formatMoney
+import com.costevital.app.ui.util.formatPercent
+import com.costevital.app.ui.util.workTimeEquivalentText
 import kotlin.math.ceil
 import kotlinx.coroutines.launch
 
 private const val DAY_MS = 24.0 * 60.0 * 60.0 * 1000.0
 
 @Composable
-fun PausedScreen(viewModel: CosteVitalViewModel) {
+fun PausedScreen(
+    viewModel: CosteVitalViewModel,
+    onGoToSettings: () -> Unit = {},
+) {
     val waitingItems by viewModel.waitingItems.collectAsStateWithLifecycle()
     val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
     val totalSaved by viewModel.totalSaved.collectAsStateWithLifecycle()
@@ -63,6 +72,7 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
     val scope = rememberCoroutineScope()
 
     var paywallReason by rememberSaveable { mutableStateOf<PaywallReason?>(null) }
+    var subscriptionToCancel by remember { mutableStateOf<SubscriptionItem?>(null) }
 
     val symbol = settings.currencySymbol
     val savedMessage = stringResource(R.string.paused_saved_message)
@@ -73,9 +83,11 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
         R.string.paused_subscription_limits_free,
         FakeBillingManager.FREE_MAX_ACTIVE_SUBSCRIPTIONS,
     )
+    val cancelSuccessMessage = stringResource(R.string.paused_subscription_cancelled)
+    val cancelFailedMessage = stringResource(R.string.paused_subscription_cancel_failed)
     val annualTotal = subscriptions
         .filter { it.active }
-        .sumOf { if (it.billingCycle == BillingCycle.MONTHLY) it.amount * 12.0 else it.amount }
+        .sumOf { it.annualAmount }
 
     paywallReason?.let { reason ->
         PaywallDialog(
@@ -92,6 +104,43 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
                         onPurchased = { scope.launch { snackbarHostState.showSnackbar(proMessage) } },
                         onFailed = { scope.launch { snackbarHostState.showSnackbar(purchaseErrorMessage) } },
                     )
+                }
+            },
+        )
+    }
+
+    subscriptionToCancel?.let { item ->
+        AlertDialog(
+            onDismissRequest = { subscriptionToCancel = null },
+            title = { Text(text = stringResource(R.string.paused_subscription_cancel_title)) },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.paused_subscription_cancel_message,
+                        item.name,
+                        formatMoney(item.annualAmount, symbol),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        subscriptionToCancel = null
+                        viewModel.cancelSubscriptionAndSave(item.id) { added ->
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    if (added) cancelSuccessMessage else cancelFailedMessage,
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    Text(text = stringResource(R.string.paused_subscription_cancel_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { subscriptionToCancel = null }) {
+                    Text(text = stringResource(R.string.paused_subscription_cancel_dismiss))
                 }
             },
         )
@@ -128,6 +177,24 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                    if (totalSaved > 0.0) {
+                        if (settings.isProfileConfigured) {
+                            CostCalculator.workHours(totalSaved, settings.hourlyNetRate)?.let { hours ->
+                                WorkTimeLine(hours, settings.weeklyHours)
+                            }
+                        } else {
+                            SettingsHint(onGoToSettings)
+                        }
+                        FutureValueLines(
+                            CostCalculator.futureValueOneTime(
+                                totalSaved,
+                                settings.expectedAnnualReturn,
+                                10.0,
+                            ),
+                            settings.expectedAnnualReturn,
+                            symbol,
+                        )
+                    }
                 }
             }
 
@@ -176,6 +243,25 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
                         ),
                         style = MaterialTheme.typography.titleMedium,
                     )
+                    if (annualTotal > 0.0) {
+                        if (settings.isProfileConfigured) {
+                            CostCalculator.workHours(annualTotal, settings.hourlyNetRate)?.let { hours ->
+                                WorkTimeLine(hours, settings.weeklyHours)
+                            }
+                        } else {
+                            SettingsHint(onGoToSettings)
+                        }
+                        val monthly = annualTotal / 12.0
+                        FutureValueLines(
+                            CostCalculator.futureValueMonthly(
+                                monthly,
+                                settings.expectedAnnualReturn,
+                                10.0,
+                            ),
+                            settings.expectedAnnualReturn,
+                            symbol,
+                        )
+                    }
                     Text(
                         text = freeLimitMessage,
                         style = MaterialTheme.typography.bodySmall,
@@ -194,15 +280,56 @@ fun PausedScreen(viewModel: CosteVitalViewModel) {
                     SubscriptionRow(
                         item = item,
                         symbol = symbol,
+                        hourlyNetRate = settings.hourlyNetRate,
                         onActiveChange = { active ->
                             viewModel.setSubscriptionActive(item, active) {
                                 paywallReason = PaywallReason.SUBSCRIPTION_LIMIT
                             }
                         },
+                        onCancelAndSave = { subscriptionToCancel = item },
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WorkTimeLine(hours: Double, weeklyHours: Double) {
+    val equivalent = workTimeEquivalentText(hours, weeklyHours) ?: return
+    Text(
+        text = stringResource(
+            R.string.paused_saved_hours_recovered,
+            formatHours(hours),
+            equivalent,
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+@Composable
+private fun FutureValueLines(value: Double, annualReturn: Double, symbol: String) {
+    Text(
+        text = stringResource(
+            R.string.paused_saved_future_value,
+            formatMoney(value, symbol),
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    Text(
+        text = stringResource(
+            R.string.paused_saved_future_disclaimer,
+            formatPercent(annualReturn),
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun SettingsHint(onGoToSettings: () -> Unit) {
+    TextButton(onClick = onGoToSettings) {
+        Text(text = stringResource(R.string.paused_saved_hours_missing))
     }
 }
 
@@ -282,7 +409,9 @@ private fun PausedItemCard(
 private fun purchaseModeLabel(mode: PurchaseMode): String = stringResource(
     when (mode) {
         PurchaseMode.ONE_TIME -> R.string.calculator_mode_one_time
+        PurchaseMode.WEEKLY -> R.string.calculator_mode_weekly
         PurchaseMode.MONTHLY -> R.string.calculator_mode_monthly
+        PurchaseMode.QUARTERLY -> R.string.calculator_mode_quarterly
         PurchaseMode.YEARLY -> R.string.calculator_mode_yearly
     },
 )
@@ -291,48 +420,67 @@ private fun purchaseModeLabel(mode: PurchaseMode): String = stringResource(
 private fun SubscriptionRow(
     item: SubscriptionItem,
     symbol: String,
+    hourlyNetRate: Double,
     onActiveChange: (Boolean) -> Unit,
+    onCancelAndSave: () -> Unit,
 ) {
     val perPeriod = stringResource(
-        if (item.billingCycle == BillingCycle.MONTHLY) {
-            R.string.paused_subscription_per_month
-        } else {
-            R.string.paused_subscription_per_year
+        when (item.billingCycle) {
+            BillingCycle.WEEKLY -> R.string.paused_subscription_per_week
+            BillingCycle.MONTHLY -> R.string.paused_subscription_per_month
+            BillingCycle.QUARTERLY -> R.string.paused_subscription_per_quarter
+            BillingCycle.YEARLY -> R.string.paused_subscription_per_year
         },
         formatMoney(item.amount, symbol),
     )
-    val annual = if (item.billingCycle == BillingCycle.MONTHLY) item.amount * 12.0 else item.amount
+    val annual = item.annualAmount
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = perPeriod,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = stringResource(
-                        R.string.paused_subscription_annual,
-                        formatMoney(annual, symbol),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = item.name,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = perPeriod,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.paused_subscription_annual,
+                            formatMoney(annual, symbol),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    CostCalculator.workHours(annual, hourlyNetRate)?.let { hours ->
+                        Text(
+                            text = stringResource(
+                                R.string.paused_subscription_hours_year,
+                                formatHours(hours),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Switch(checked = item.active, onCheckedChange = onActiveChange)
             }
-            Switch(checked = item.active, onCheckedChange = onActiveChange)
+            if (item.active) {
+                TextButton(onClick = onCancelAndSave) {
+                    Text(text = stringResource(R.string.paused_subscription_cancel_action))
+                }
+            }
         }
     }
 }
-
-

@@ -95,7 +95,10 @@ fun CosteVitalRoot(viewModel: CosteVitalViewModel) {
                 )
             }
             composable(Routes.PAUSED) {
-                PausedScreen(viewModel = viewModel)
+                PausedScreen(
+                    viewModel = viewModel,
+                    onGoToSettings = { navController.navigate(Routes.SETTINGS) },
+                )
             }
             composable(Routes.HISTORY) {
                 HistoryScreen(viewModel = viewModel)

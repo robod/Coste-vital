@@ -20,7 +20,9 @@
     <string name="calculator_amount_placeholder">0,00</string>
     <string name="calculator_mode_label">Periodicidad</string>
     <string name="calculator_mode_one_time">Único</string>
+    <string name="calculator_mode_weekly">Semanal</string>
     <string name="calculator_mode_monthly">Mensual</string>
+    <string name="calculator_mode_quarterly">Trimestral</string>
     <string name="calculator_mode_yearly">Anual</string>
     <string name="calculator_hours_title">Horas de trabajo neto</string>
     <string name="calculator_hours_caption">Con un salario neto de %1$s al mes</string>
@@ -106,6 +108,10 @@
     <!-- En pausa -->
     <string name="paused_title">Ahorro</string>
     <string name="paused_saved_total_title">Ahorro evitado total</string>
+    <string name="paused_saved_hours_recovered">%1$s recuperadas (%2$s)</string>
+    <string name="paused_saved_hours_missing">Configura tu salario en Ajustes para ver horas recuperadas</string>
+    <string name="paused_saved_future_value">Valor potencial a 10 años: %1$s</string>
+    <string name="paused_saved_future_disclaimer">estimado al %1$s anual</string>
     <string name="paused_waiting_title">Compras enfriando</string>
     <string name="paused_waiting_empty">No hay compras enfriando. Enfría una compra desde la Calculadora.</string>
     <string name="paused_due_now">Listo para decidir</string>
@@ -121,9 +127,19 @@
     <string name="paused_subscriptions_title">Suscripciones</string>
     <string name="paused_subscriptions_total">Total anualizado: %1$s</string>
     <string name="paused_subscriptions_empty">No hay suscripciones. Añade una para ver su coste anual.</string>
+    <string name="paused_subscription_per_week">%1$s / semana</string>
     <string name="paused_subscription_per_month">%1$s / mes</string>
+    <string name="paused_subscription_per_quarter">%1$s / trimestre</string>
     <string name="paused_subscription_per_year">%1$s / año</string>
     <string name="paused_subscription_annual">Al año: %1$s</string>
+    <string name="paused_subscription_hours_year">Horas al año: %1$s</string>
+    <string name="paused_subscription_cancel_action">Cancelar y sumar al ahorro</string>
+    <string name="paused_subscription_cancel_title">Cancelar suscripción</string>
+    <string name="paused_subscription_cancel_message">%1$s se cancelará y se sumarán %2$s al ahorro evitado.</string>
+    <string name="paused_subscription_cancel_confirm">Cancelar y sumar</string>
+    <string name="paused_subscription_cancel_dismiss">Volver</string>
+    <string name="paused_subscription_cancelled">Suscripción cancelada y ahorro registrado.</string>
+    <string name="paused_subscription_cancel_failed">No se pudo cancelar la suscripción.</string>
     <string name="paused_subscription_limits_free">Plan gratis: máximo %1$d suscripciones activas.</string>
 
     <!-- Historial -->
