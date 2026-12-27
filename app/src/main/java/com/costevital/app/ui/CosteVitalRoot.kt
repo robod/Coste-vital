@@ -1,13 +1,9 @@
 package com.costevital.app.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -16,7 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -40,14 +36,14 @@ private object Routes {
 private data class BottomItem(
     val route: String,
     @StringRes val labelRes: Int,
-    val icon: ImageVector,
+    @DrawableRes val iconRes: Int,
 )
 
 private val bottomItems = listOf(
-    BottomItem(Routes.CALCULATOR, R.string.nav_calculator, Icons.Filled.Home),
-    BottomItem(Routes.PAUSED, R.string.nav_paused, Icons.Filled.DateRange),
-    BottomItem(Routes.HISTORY, R.string.nav_history, Icons.AutoMirrored.Filled.List),
-    BottomItem(Routes.SETTINGS, R.string.nav_settings, Icons.Filled.Settings),
+    BottomItem(Routes.CALCULATOR, R.string.nav_calculator, R.drawable.ic_tab_cost),
+    BottomItem(Routes.PAUSED, R.string.nav_paused, R.drawable.ic_tab_savings),
+    BottomItem(Routes.HISTORY, R.string.nav_history, R.drawable.ic_tab_history),
+    BottomItem(Routes.SETTINGS, R.string.nav_settings, R.drawable.ic_tab_settings),
 )
 
 /** Raíz de la UI: barra inferior con Calculadora, En pausa, Historial y Ajustes. */
@@ -73,7 +69,7 @@ fun CosteVitalRoot(viewModel: CosteVitalViewModel) {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(imageVector = item.icon, contentDescription = null) },
+                        icon = { Icon(painter = painterResource(item.iconRes), contentDescription = null) },
                         label = { Text(text = stringResource(item.labelRes)) },
                     )
                 }
